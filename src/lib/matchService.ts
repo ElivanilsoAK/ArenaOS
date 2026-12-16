@@ -11,6 +11,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { postDemoSync, subscribeDemoSync } from './demoSync';
 import { updateFeaturedMatch } from './championshipService';
 import {
   grantAchievementToPlayer,
@@ -73,21 +74,42 @@ function serializeMatchForFirestore(match: Match) {
 }
 
 // -----------------------------------------------------------------------------
-// In-Memory Reactive Store for QA Stress Mode (/admin/demo-qa-stress)
+// In-Memory Reactive Store for QA Stress Mode (/admin/demo-qa-stress <-> /live/demo-qa-stress)
 // -----------------------------------------------------------------------------
 type DemoMatchListener = (matches: Match[]) => void;
 
 let demoMatchesState: Match[] = createInitialQaStressMatches();
 const demoMatchListeners = new Set<DemoMatchListener>();
 
-function emitDemoMatches() {
+function emitDemoMatches(broadcast = true) {
   const sorted = sortMatchesDeterministically(demoMatchesState);
   demoMatchListeners.forEach((fn) => fn(sorted));
+  if (broadcast) {
+    postDemoSync({
+      type: 'MATCHES_UPDATED',
+      matches: sorted.map((m) => ({
+        ...m,
+        createdAt: null,
+        updatedAt: null,
+      })),
+    });
+  }
+}
+
+if (typeof window !== 'undefined') {
+  subscribeDemoSync((msg) => {
+    if (msg.type === 'MATCHES_UPDATED') {
+      demoMatchesState = msg.matches;
+      emitDemoMatches(false);
+    } else if (msg.type === 'REQUEST_SYNC') {
+      emitDemoMatches(true);
+    }
+  });
 }
 
 export function resetDemoQaMatches() {
   demoMatchesState = createInitialQaStressMatches();
-  emitDemoMatches();
+  emitDemoMatches(true);
 }
 
 // -----------------------------------------------------------------------------

@@ -13,6 +13,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { postDemoSync, subscribeDemoSync } from './demoSync';
 import { QA_DEMO_SLUG, QA_STRESS_CHAMPIONSHIP, QA_STRESS_PLAYERS } from '../data/sportPresets';
 import {
   createEmptyPlayerStats,
@@ -72,7 +73,7 @@ export function sanitizePlayerInput(input: PlayerFormInput): PlayerFormInput {
 }
 
 // -----------------------------------------------------------------------------
-// In-Memory Reactive Store for QA Stress Mode (/admin/demo-qa-stress)
+// In-Memory Reactive Store for QA Stress Mode (/admin/demo-qa-stress <-> /live/demo-qa-stress)
 // -----------------------------------------------------------------------------
 type DemoListener = (players: Player[]) => void;
 
@@ -83,9 +84,30 @@ let demoPlayersState: Player[] = QA_STRESS_PLAYERS.map((p) => ({
 }));
 const demoListeners = new Set<DemoListener>();
 
-function emitDemoPlayers() {
+function emitDemoPlayers(broadcast = true) {
   const sorted = [...demoPlayersState].sort((a, b) => a.seed - b.seed);
   demoListeners.forEach((fn) => fn(sorted));
+  if (broadcast) {
+    postDemoSync({
+      type: 'PLAYERS_UPDATED',
+      players: sorted.map((p) => ({
+        ...p,
+        createdAt: null,
+        updatedAt: null,
+      })),
+    });
+  }
+}
+
+if (typeof window !== 'undefined') {
+  subscribeDemoSync((msg) => {
+    if (msg.type === 'PLAYERS_UPDATED') {
+      demoPlayersState = msg.players;
+      emitDemoPlayers(false);
+    } else if (msg.type === 'REQUEST_SYNC') {
+      emitDemoPlayers(true);
+    }
+  });
 }
 
 export function isDemoChampionshipId(championshipId: string): boolean {
@@ -98,7 +120,7 @@ export function resetDemoQaPlayers() {
     stats: { ...p.stats },
     unlockedAchievements: [...p.unlockedAchievements],
   }));
-  emitDemoPlayers();
+  emitDemoPlayers(true);
 }
 
 // -----------------------------------------------------------------------------

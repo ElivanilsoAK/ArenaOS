@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
+  Eye,
+  FileText,
   Filter,
   GitBranch,
   Play,
@@ -10,6 +13,7 @@ import {
   Sparkles,
   Trophy,
   Tv,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -31,27 +35,34 @@ import { useToast } from '../ToastProvider';
 
 interface InteractiveBracketProps {
   championship: Championship;
-  ownerId: string;
-  isDemo: boolean;
+  ownerId?: string;
+  isDemo?: boolean;
+  readOnly?: boolean;
   players: Player[];
   matches: Match[];
   featuredMatchId: string;
-  onOpenUmpire: (matchId: string) => void;
-  onFeatureMatch: (matchId: string) => Promise<void>;
+  onOpenUmpire?: (matchId: string) => void;
+  onFeatureMatch?: (matchId: string) => Promise<void>;
+  onWatchMatch?: (matchId: string) => void;
+  onSelectPlayer?: (player: Player) => void;
 }
 
 export function InteractiveBracket({
   championship,
-  ownerId,
-  isDemo,
+  ownerId = '',
+  isDemo = false,
+  readOnly = false,
   players,
   matches,
   featuredMatchId,
   onOpenUmpire,
   onFeatureMatch,
+  onWatchMatch,
+  onSelectPlayer,
 }: InteractiveBracketProps) {
   const { pushToast } = useToast();
   const [drawOpen, setDrawOpen] = useState(false);
+  const [summaryMatch, setSummaryMatch] = useState<Match | null>(null);
   const [selectedMobileRound, setSelectedMobileRound] = useState<number | null>(null);
   const [activeGroupTab, setActiveGroupTab] = useState<string>('ALL');
   const [filterRound, setFilterRound] = useState<string>('ALL');
@@ -128,7 +139,7 @@ export function InteractiveBracket({
     try {
       await saveGeneratedMatches(championship.id, generated);
       const firstPlayable = generated.find((m) => !m.isBye && m.playerAId && m.playerBId);
-      if (firstPlayable) {
+      if (firstPlayable && onFeatureMatch) {
         await onFeatureMatch(firstPlayable.id);
       }
       pushToast(
@@ -306,17 +317,32 @@ export function InteractiveBracket({
                     {row.player ? `#${row.player.seed}` : '—'}
                   </span>
                 )}
-                <span
-                  className={`text-xs sm:text-sm font-semibold truncate ${
-                    row.won
-                      ? 'text-[#D9A773]'
-                      : row.player
-                        ? 'text-[#F4EFE6]'
-                        : 'text-[#5A5552] italic'
-                  }`}
-                >
-                  {row.player ? row.player.name : match.isBye ? 'BYE (Folga)' : 'A definir'}
-                </span>
+                {row.player && onSelectPlayer ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      onSelectPlayer(row.player!);
+                    }}
+                    className={`text-xs sm:text-sm font-semibold truncate text-left hover:underline ${
+                      row.won ? 'text-[#D9A773]' : 'text-[#F4EFE6]'
+                    }`}
+                  >
+                    {row.player.name}
+                  </button>
+                ) : (
+                  <span
+                    className={`text-xs sm:text-sm font-semibold truncate ${
+                      row.won
+                        ? 'text-[#D9A773]'
+                        : row.player
+                          ? 'text-[#F4EFE6]'
+                          : 'text-[#5A5552] italic'
+                    }`}
+                  >
+                    {row.player ? row.player.name : match.isBye ? 'BYE (Folga)' : 'A definir'}
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0 score-tabular">
@@ -340,7 +366,7 @@ export function InteractiveBracket({
         </div>
 
         {/* Direct Actions Row */}
-        {!match.isBye && (
+        {!match.isBye && !readOnly && (
           <div className="pt-1 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               {!isFinished && (
@@ -358,7 +384,7 @@ export function InteractiveBracket({
                 </select>
               )}
 
-              {isPlayable && (
+              {isPlayable && onFeatureMatch && (
                 <button
                   type="button"
                   onClick={() => {
@@ -378,7 +404,7 @@ export function InteractiveBracket({
               )}
             </div>
 
-            {isPlayable && (
+            {isPlayable && onOpenUmpire && (
               <button
                 type="button"
                 onClick={() => {
@@ -400,6 +426,41 @@ export function InteractiveBracket({
                 )}
                 <span>{isFinished ? 'Ver Súmula' : 'Abrir Mesário'}</span>
               </button>
+            )}
+          </div>
+        )}
+
+        {/* Read-Only Public Spectator Actions */}
+        {!match.isBye && readOnly && isPlayable && (
+          <div className="pt-1 flex items-center justify-between gap-2">
+            {isLive && onWatchMatch ? (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onWatchMatch(match.id);
+                }}
+                className="w-full min-h-[34px] px-3 rounded-lg bg-[#FF4D2A] text-[#0D0D0F] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition"
+              >
+                <Eye className="w-3.5 h-3.5 shrink-0" />
+                <span>Assistir no Palco</span>
+              </button>
+            ) : isFinished ? (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setSummaryMatch(match);
+                }}
+                className="w-full min-h-[34px] px-3 rounded-lg bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#D9A773] inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                <span>Ver Parciais & Súmula</span>
+              </button>
+            ) : (
+              <span className="text-[11px] text-[#5A5552]">
+                Previsto para Mesa {String(match.tableNumber).padStart(2, '0')}
+              </span>
             )}
           </div>
         )}
@@ -427,52 +488,55 @@ export function InteractiveBracket({
             <span className="score-tabular text-[#D9A773]">{stats.finished} finalizadas</span>
           </div>
           <p className="text-xs text-[#8E8985]">
-            Clique em <strong className="text-[#F4EFE6]">Abrir Mesário</strong> em qualquer confronto
-            para pontuar ao vivo e avançar vencedores automaticamente.
+            {readOnly
+              ? 'Toque em qualquer partida encerrada para abrir a súmula completa ou em um atleta para ver seu Card 3D.'
+              : 'Clique em Abrir Mesário em qualquer confronto para pontuar ao vivo e avançar vencedores automaticamente.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {isDemo && (
+        {!readOnly && (
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {isDemo && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  resetDemoQaMatches();
+                  onFeatureMatch?.('qa-q1');
+                  pushToast('Chave QA restaurada', 'Quartas de Final 10 × 10 pronta para novo teste.', 'bronze');
+                }}
+                className="min-h-[44px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Restaurar Chave QA</span>
+              </button>
+            )}
+
+            {canGeneratePlayoffs && (
+              <button
+                type="button"
+                disabled={generatingPlayoffs}
+                onClick={handleGeneratePlayoffs}
+                className="min-h-[44px] px-4 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-2 hover:brightness-110 whitespace-nowrap transition"
+              >
+                <Trophy className="w-4 h-4 shrink-0" />
+                <span>Gerar Mata-Mata (Top 2)</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
                 soundEngine.playClick();
-                resetDemoQaMatches();
-                onFeatureMatch('qa-q1');
-                pushToast('Chave QA restaurada', 'Quartas de Final 10 × 10 pronta para novo teste.', 'bronze');
+                setDrawOpen(true);
               }}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-editorial text-xs font-extrabold inline-flex items-center gap-2 hover:brightness-110 whitespace-nowrap transition"
             >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>Restaurar Chave QA</span>
+              <Shuffle className="w-4 h-4 shrink-0" />
+              <span>{matches.length > 0 ? 'Novo Sorteio' : 'Sortear / Gerar Chaves'}</span>
             </button>
-          )}
-
-          {canGeneratePlayoffs && (
-            <button
-              type="button"
-              disabled={generatingPlayoffs}
-              onClick={handleGeneratePlayoffs}
-              className="min-h-[44px] px-4 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-2 hover:brightness-110 whitespace-nowrap transition"
-            >
-              <Trophy className="w-4 h-4 shrink-0" />
-              <span>Gerar Mata-Mata (Top 2)</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              setDrawOpen(true);
-            }}
-            className="min-h-[44px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-editorial text-xs font-extrabold inline-flex items-center gap-2 hover:brightness-110 whitespace-nowrap transition"
-          >
-            <Shuffle className="w-4 h-4 shrink-0" />
-            <span>{matches.length > 0 ? 'Novo Sorteio' : 'Sortear / Gerar Chaves'}</span>
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Empty State */}
@@ -483,25 +547,27 @@ export function InteractiveBracket({
           </div>
           <div className="space-y-1 max-w-md mx-auto">
             <h3 className="font-editorial text-lg font-bold text-[#F4EFE6]">
-              Nenhuma chave gerada ainda
+              {readOnly ? 'Aguardando sorteio oficial das chaves' : 'Nenhuma chave gerada ainda'}
             </h3>
             <p className="text-xs text-[#8E8985]">
-              Você tem <span className="score-tabular text-[#D9A773] font-bold">{players.length}</span>{' '}
-              competidores cadastrados. Execute o sorteio animado para criar confrontos e alocar as{' '}
-              {championship.tablesCount} mesas automaticamente.
+              {readOnly
+                ? 'Assim que o organizador gerar os confrontos, a chave aparecerá automaticamente em tempo real.'
+                : `Você tem ${players.length} competidores cadastrados. Execute o sorteio animado para criar confrontos e alocar as ${championship.tablesCount} mesas automaticamente.`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              setDrawOpen(true);
-            }}
-            className="min-h-[46px] px-6 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-editorial text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 hover:brightness-110 transition"
-          >
-            <Shuffle className="w-4 h-4 shrink-0" />
-            <span>Abrir Sorteio Animado</span>
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setDrawOpen(true);
+              }}
+              className="min-h-[46px] px-6 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-editorial text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 hover:brightness-110 transition"
+            >
+              <Shuffle className="w-4 h-4 shrink-0" />
+              <span>Abrir Sorteio Animado</span>
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -787,15 +853,136 @@ export function InteractiveBracket({
         </>
       )}
 
-      <AnimatedDrawModal
-        open={drawOpen}
-        onClose={() => setDrawOpen(false)}
-        championship={championship}
-        ownerId={ownerId}
-        players={players}
-        hasExistingMatches={matches.length > 0}
-        onConfirmMatches={handleConfirmDraw}
-      />
+      {!readOnly && (
+        <AnimatedDrawModal
+          open={drawOpen}
+          onClose={() => setDrawOpen(false)}
+          championship={championship}
+          ownerId={ownerId}
+          players={players}
+          hasExistingMatches={matches.length > 0}
+          onConfirmMatches={handleConfirmDraw}
+        />
+      )}
+
+      {/* Read-Only Match Set-by-Set Summary Modal (Spectators) */}
+      <AnimatePresence>
+        {summaryMatch && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSummaryMatch(null)}
+            className="fixed inset-0 z-[55] bg-[#0D0D0F]/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.97 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-3xl bg-[#171619] border border-[#2A282D] p-6 space-y-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#D9A773]">
+                    Súmula Oficial · {summaryMatch.roundLabel} · Mesa{' '}
+                    {String(summaryMatch.tableNumber).padStart(2, '0')}
+                  </p>
+                  <h3 className="font-editorial text-lg font-extrabold text-[#F4EFE6] mt-0.5 truncate">
+                    Resultado Set a Set
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSummaryMatch(null)}
+                  aria-label="Fechar súmula"
+                  className="min-w-[38px] min-h-[38px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                >
+                  <X className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+
+              {(() => {
+                const pA = summaryMatch.playerAId ? playerMap.get(summaryMatch.playerAId) : null;
+                const pB = summaryMatch.playerBId ? playerMap.get(summaryMatch.playerBId) : null;
+                const totalPtsA = summaryMatch.setsHistory.reduce((acc, s) => acc + s.scoreA, 0);
+                const totalPtsB = summaryMatch.setsHistory.reduce((acc, s) => acc + s.scoreB, 0);
+                const aWon = summaryMatch.winnerId === summaryMatch.playerAId;
+                const bWon = summaryMatch.winnerId === summaryMatch.playerBId;
+
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-[#0D0D0F] border border-[#2A282D] rounded-2xl p-4">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase text-[#8E8985]">
+                          {aWon ? 'Vencedor' : 'Atleta A'}
+                        </p>
+                        <p
+                          className={`font-editorial text-sm font-bold truncate ${
+                            aWon ? 'text-[#D9A773]' : 'text-[#F4EFE6]'
+                          }`}
+                        >
+                          {pA?.name || 'Atleta A'}
+                        </p>
+                        <p className="score-tabular text-[11px] text-[#8E8985] mt-0.5">
+                          {totalPtsA} pts totais
+                        </p>
+                      </div>
+
+                      <div className="score-tabular text-2xl font-extrabold text-[#F4EFE6] px-2 shrink-0">
+                        <span className={aWon ? 'text-[#D9A773]' : ''}>{summaryMatch.setsWonA}</span>
+                        <span className="text-[#5A5552] mx-1.5">×</span>
+                        <span className={bWon ? 'text-[#D9A773]' : ''}>{summaryMatch.setsWonB}</span>
+                      </div>
+
+                      <div className="min-w-0 text-right">
+                        <p className="text-[10px] font-bold uppercase text-[#8E8985]">
+                          {bWon ? 'Vencedor' : 'Atleta B'}
+                        </p>
+                        <p
+                          className={`font-editorial text-sm font-bold truncate ${
+                            bWon ? 'text-[#D9A773]' : 'text-[#F4EFE6]'
+                          }`}
+                        >
+                          {pB?.name || 'Atleta B'}
+                        </p>
+                        <p className="score-tabular text-[11px] text-[#8E8985] mt-0.5">
+                          {totalPtsB} pts totais
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold text-[#8E8985] uppercase tracking-wider">
+                        Histórico de Sets
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {summaryMatch.setsHistory.map((s) => (
+                          <div
+                            key={s.setNumber}
+                            className="px-3 py-2.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-between score-tabular text-xs"
+                          >
+                            <span className="text-[#8E8985]">Set {s.setNumber}</span>
+                            <span className="font-bold">
+                              <span className={s.winner === 'A' ? 'text-[#FF4D2A]' : 'text-[#F4EFE6]'}>
+                                {s.scoreA}
+                              </span>
+                              <span className="text-[#5A5552] mx-1">–</span>
+                              <span className={s.winner === 'B' ? 'text-[#D9A773]' : 'text-[#F4EFE6]'}>
+                                {s.scoreB}
+                              </span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

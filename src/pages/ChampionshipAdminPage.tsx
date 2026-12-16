@@ -20,6 +20,7 @@ import {
 } from '../lib/championshipService';
 import { subscribeToPlayers } from '../lib/playerService';
 import { subscribeToMatches } from '../lib/matchService';
+import { postDemoSync, subscribeDemoSync } from '../lib/demoSync';
 import { ACHIEVEMENTS_CATALOG } from '../lib/achievementsCatalog';
 import {
   FORMAT_OPTIONS,
@@ -160,11 +161,29 @@ export function ChampionshipAdminPage() {
     setActiveTab('umpire');
   }, []);
 
+  // Sync Demo QA featuredMatchId & status across open /live tabs
+  useEffect(() => {
+    if (!isDemo) return;
+    return subscribeDemoSync((msg) => {
+      if (msg.type === 'REQUEST_SYNC' && championship) {
+        postDemoSync({
+          type: 'FEATURED_MATCH_UPDATED',
+          featuredMatchId: championship.featuredMatchId || '',
+        });
+        postDemoSync({
+          type: 'CHAMPIONSHIP_STATUS_UPDATED',
+          status: championship.status,
+        });
+      }
+    });
+  }, [isDemo, championship]);
+
   const handleFeatureMatch = useCallback(
     async (matchId: string) => {
       if (!championship) return;
       if (championship.isDemo) {
         setChampionship((prev) => (prev ? { ...prev, featuredMatchId: matchId } : prev));
+        postDemoSync({ type: 'FEATURED_MATCH_UPDATED', featuredMatchId: matchId });
         pushToast('Partida destacada no Telão (Demo QA)', 'Telão público sincronizado.', 'accent');
         return;
       }
@@ -187,6 +206,7 @@ export function ChampionshipAdminPage() {
     soundEngine.playClick();
     if (championship.isDemo) {
       setChampionship({ ...championship, status: next });
+      postDemoSync({ type: 'CHAMPIONSHIP_STATUS_UPDATED', status: next });
       pushToast('Status atualizado (Demo QA)', `Modo: ${next}`, 'bronze');
       return;
     }
