@@ -1,0 +1,422 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          || (
+            request.auth.token.email != null
+            && request.auth.token.email == 'ElivanilsoJuniorLevita@gmail.com'
+          )
+        );
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidSlug(slug) {
+      return slug is string
+        && slug.size() >= 3
+        && slug.size() <= 80
+        && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRulesConfig(rules) {
+      return rules is map
+        && rules.keys().hasAll([
+          'pointsPerSet',
+          'bestOfSets',
+          'winByTwo',
+          'servesPerTurn',
+          'deuceServesPerTurn',
+          'switchSidesOnDecidingSetAt'
+        ])
+        && rules.keys().hasOnly([
+          'pointsPerSet',
+          'bestOfSets',
+          'winByTwo',
+          'servesPerTurn',
+          'deuceServesPerTurn',
+          'switchSidesOnDecidingSetAt'
+        ])
+        && rules.pointsPerSet is int && rules.pointsPerSet >= 3 && rules.pointsPerSet <= 50
+        && rules.bestOfSets is int && rules.bestOfSets >= 1 && rules.bestOfSets <= 9
+        && rules.winByTwo is bool
+        && rules.servesPerTurn is int && rules.servesPerTurn >= 1 && rules.servesPerTurn <= 10
+        && rules.deuceServesPerTurn is int && rules.deuceServesPerTurn >= 1 && rules.deuceServesPerTurn <= 5
+        && rules.switchSidesOnDecidingSetAt is int && rules.switchSidesOnDecidingSetAt >= 0 && rules.switchSidesOnDecidingSetAt <= 25;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChampionship(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'name', 'sportId', 'presetId', 'rulesConfig',
+          'format', 'tablesCount', 'status', 'featuredMatchId', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'slug', 'name', 'sportId', 'presetId', 'rulesConfig',
+          'format', 'tablesCount', 'status', 'featuredMatchId', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidSlug(data.slug)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.sportId is string && data.sportId.size() >= 2 && data.sportId.size() <= 64 && data.sportId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.presetId is string && data.presetId.size() >= 2 && data.presetId.size() <= 64 && data.presetId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidRulesConfig(data.rulesConfig)
+        && data.format in ['knockout', 'single_elimination', 'groups_knockout', 'round_robin']
+        && data.tablesCount is int && data.tablesCount >= 1 && data.tablesCount <= 32
+        && data.status in ['draft', 'live', 'completed']
+        && data.featuredMatchId is string && data.featuredMatchId.size() <= 128
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerStats(stats) {
+      return stats is map
+        && stats.keys().hasAll([
+          'wins', 'losses', 'setsWon', 'setsLost',
+          'pointsFor', 'pointsAgainst', 'currentStreak', 'bestStreak'
+        ])
+        && stats.keys().hasOnly([
+          'wins', 'losses', 'setsWon', 'setsLost',
+          'pointsFor', 'pointsAgainst', 'currentStreak', 'bestStreak'
+        ])
+        && stats.wins is int && stats.wins >= 0 && stats.wins <= 500
+        && stats.losses is int && stats.losses >= 0 && stats.losses <= 500
+        && stats.setsWon is int && stats.setsWon >= 0 && stats.setsWon <= 2000
+        && stats.setsLost is int && stats.setsLost >= 0 && stats.setsLost <= 2000
+        && stats.pointsFor is int && stats.pointsFor >= 0 && stats.pointsFor <= 50000
+        && stats.pointsAgainst is int && stats.pointsAgainst >= 0 && stats.pointsAgainst <= 50000
+        && stats.currentStreak is int && stats.currentStreak >= 0 && stats.currentStreak <= 500
+        && stats.bestStreak is int && stats.bestStreak >= 0 && stats.bestStreak <= 500;
+    }
+
+    function isValidPlayer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'nickname', 'clubOrTeam', 'seed',
+          'photoDataUrl', 'monogramStyle', 'stats', 'unlockedAchievements',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'nickname', 'clubOrTeam', 'seed',
+          'photoDataUrl', 'monogramStyle', 'stats', 'unlockedAchievements',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nickname is string && data.nickname.size() <= 60
+        && data.clubOrTeam is string && data.clubOrTeam.size() <= 80
+        && data.seed is int && data.seed >= 1 && data.seed <= 256
+        && data.photoDataUrl is string && data.photoDataUrl.size() <= 60000
+        && data.monogramStyle in ['vermilion', 'bronze', 'alabaster', 'crimson']
+        && isValidPlayerStats(data.stats)
+        && data.unlockedAchievements is list
+        && data.unlockedAchievements.size() <= 30
+        && (data.unlockedAchievements.size() == 0 || data.unlockedAchievements[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMomentum(m) {
+      return m is map
+        && m.keys().hasAll(['player', 'count'])
+        && m.keys().hasOnly(['player', 'count'])
+        && (m.player == null || m.player in ['A', 'B'])
+        && m.count is int && m.count >= 0 && m.count <= 99;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll([
+          'ownerId', 'championshipId', 'stage', 'groupName', 'round', 'roundLabel',
+          'matchNumber', 'tableNumber', 'playerAId', 'playerBId', 'isBye', 'status',
+          'setsHistory', 'currentSetScoreA', 'currentSetScoreB', 'setsWonA', 'setsWonB',
+          'initialServer', 'currentServer', 'sidesSwapped', 'sideSwapPending',
+          'winnerId', 'nextMatchId', 'nextMatchSlot', 'momentumStreak',
+          'savedMatchPointsA', 'savedMatchPointsB', 'eventLog', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'championshipId', 'stage', 'groupName', 'round', 'roundLabel',
+          'matchNumber', 'tableNumber', 'playerAId', 'playerBId', 'isBye', 'status',
+          'setsHistory', 'currentSetScoreA', 'currentSetScoreB', 'setsWonA', 'setsWonB',
+          'initialServer', 'currentServer', 'sidesSwapped', 'sideSwapPending',
+          'winnerId', 'nextMatchId', 'nextMatchSlot', 'momentumStreak',
+          'savedMatchPointsA', 'savedMatchPointsB', 'eventLog', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.championshipId)
+        && data.stage in ['group', 'knockout', 'round_robin']
+        && isNullableString(data.groupName, 40)
+        && data.round is int && data.round >= 1 && data.round <= 64
+        && data.roundLabel is string && data.roundLabel.size() >= 1 && data.roundLabel.size() <= 60
+        && data.matchNumber is int && data.matchNumber >= 1 && data.matchNumber <= 512
+        && data.tableNumber is int && data.tableNumber >= 1 && data.tableNumber <= 32
+        && isNullableString(data.playerAId, 128)
+        && isNullableString(data.playerBId, 128)
+        && data.isBye is bool
+        && data.status in ['pending', 'live', 'finished']
+        && data.setsHistory is list && data.setsHistory.size() <= 15
+        && (data.setsHistory.size() == 0 || data.setsHistory[0] is map)
+        && data.currentSetScoreA is int && data.currentSetScoreA >= 0 && data.currentSetScoreA <= 99
+        && data.currentSetScoreB is int && data.currentSetScoreB >= 0 && data.currentSetScoreB <= 99
+        && data.setsWonA is int && data.setsWonA >= 0 && data.setsWonA <= 10
+        && data.setsWonB is int && data.setsWonB >= 0 && data.setsWonB <= 10
+        && data.initialServer in ['A', 'B']
+        && data.currentServer in ['A', 'B']
+        && data.sidesSwapped is bool
+        && data.sideSwapPending is bool
+        && isNullableString(data.winnerId, 128)
+        && isNullableString(data.nextMatchId, 128)
+        && (data.nextMatchSlot == null || data.nextMatchSlot in ['A', 'B'])
+        && isValidMomentum(data.momentumStreak)
+        && data.savedMatchPointsA is int && data.savedMatchPointsA >= 0 && data.savedMatchPointsA <= 99
+        && data.savedMatchPointsB is int && data.savedMatchPointsB >= 0 && data.savedMatchPointsB <= 99
+        && data.eventLog is list && data.eventLog.size() <= 250
+        && (data.eventLog.size() == 0 || data.eventLog[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function getChampionship(championshipId) {
+      return get(/databases/$(database)/documents/championships/$(championshipId));
+    }
+
+    function ownsChampionship(championshipId) {
+      return exists(/databases/$(database)/documents/championships/$(championshipId))
+        && getChampionship(championshipId).data.ownerId == request.auth.uid;
+    }
+
+    function isPublicChampionship(championshipId) {
+      return exists(/databases/$(database)/documents/championships/$(championshipId))
+        && getChampionship(championshipId).data.isPublic == true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: users/{uid} (Strict PII Isolation)
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: sportPresets/{presetId}
+    // -------------------------------------------------------------------------
+    match /sportPresets/{presetId} {
+      allow get: if isValidId(presetId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: championships/{championshipId}
+    // -------------------------------------------------------------------------
+    match /championships/{championshipId} {
+      allow get: if isValidId(championshipId)
+        && (existing().isPublic == true || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(championshipId)
+        && isValidChampionship(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(championshipId)
+        && isValidChampionship(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().status != 'completed'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'rulesConfig', 'format', 'tablesCount', 'isPublic', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'featuredMatchId', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['featuredMatchId', 'updatedAt'])
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(championshipId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // -----------------------------------------------------------------------
+      // Subcollection: players/{playerId} (Master Gate + 60KB photoDataUrl Cap)
+      // -----------------------------------------------------------------------
+      match /players/{playerId} {
+        allow get: if isValidId(championshipId)
+          && isValidId(playerId)
+          && (isPublicChampionship(championshipId) || (isSignedIn() && ownsChampionship(championshipId)) || isAdmin());
+
+        allow list: if isPublicChampionship(championshipId)
+          || (isSignedIn() && ownsChampionship(championshipId))
+          || isAdmin();
+
+        allow create: if isVerifiedUser()
+          && isValidId(championshipId)
+          && isValidId(playerId)
+          && isValidPlayer(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsChampionship(championshipId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(championshipId)
+          && isValidId(playerId)
+          && isValidPlayer(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && ownsChampionship(championshipId)
+          && (
+            isAdmin()
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nickname', 'clubOrTeam', 'seed', 'photoDataUrl', 'monogramStyle', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['stats', 'unlockedAchievements', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(championshipId)
+          && isValidId(playerId)
+          && (ownsChampionship(championshipId) || isAdmin());
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: matches/{matchId} (Master Gate + Terminal State Lock)
+      // -----------------------------------------------------------------------
+      match /matches/{matchId} {
+        allow get: if isValidId(championshipId)
+          && isValidId(matchId)
+          && (isPublicChampionship(championshipId) || (isSignedIn() && ownsChampionship(championshipId)) || isAdmin());
+
+        allow list: if isPublicChampionship(championshipId)
+          || (isSignedIn() && ownsChampionship(championshipId))
+          || isAdmin();
+
+        allow create: if isVerifiedUser()
+          && isValidId(championshipId)
+          && isValidId(matchId)
+          && isValidMatch(incoming())
+          && incoming().championshipId == championshipId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsChampionship(championshipId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(championshipId)
+          && isValidId(matchId)
+          && isValidMatch(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().championshipId == existing().championshipId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && ownsChampionship(championshipId)
+          && (
+            isAdmin()
+            || (
+              existing().status != 'finished'
+              && (
+                // Action: Live scoring, undo, server toggle, side swap, finish match
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'setsHistory', 'currentSetScoreA', 'currentSetScoreB',
+                  'setsWonA', 'setsWonB', 'initialServer', 'currentServer',
+                  'sidesSwapped', 'sideSwapPending', 'winnerId', 'momentumStreak',
+                  'savedMatchPointsA', 'savedMatchPointsB', 'eventLog', 'updatedAt'
+                ])
+                // Action: Table reassignment or bracket advancement slot filling
+                || incoming().diff(existing()).affectedKeys().hasOnly([
+                  'tableNumber', 'playerAId', 'playerBId', 'nextMatchId',
+                  'nextMatchSlot', 'isBye', 'status', 'winnerId', 'updatedAt'
+                ])
+              )
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(championshipId)
+          && isValidId(matchId)
+          && (ownsChampionship(championshipId) || isAdmin());
+      }
+    }
+  }
+}

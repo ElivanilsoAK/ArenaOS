@@ -1,0 +1,382 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated organizer profile linked to Google Auth UID.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "SportPreset": {
+      "title": "SportPreset",
+      "description": "Modular sport configuration preset for ARENA OS.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "icon": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "defaultRules": {
+          "type": "object"
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "name", "slug", "icon", "defaultRules", "isActive"]
+    },
+    "Championship": {
+      "title": "Championship",
+      "description": "A tournament created and managed by an authenticated organizer, publicly viewable via slug.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "sportId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rulesConfig": {
+          "type": "object"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["knockout", "single_elimination", "groups_knockout", "round_robin"]
+        },
+        "tablesCount": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "live", "completed"]
+        },
+        "featuredMatchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "name",
+        "sportId",
+        "presetId",
+        "rulesConfig",
+        "format",
+        "tablesCount",
+        "status",
+        "featuredMatchId",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Registered athlete inside a championship with WebP portrait (~35KB / max 60KB string), Muse card style, stats, and collectible achievements.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nickname": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "clubOrTeam": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "monogramStyle": {
+          "type": "string",
+          "enum": ["vermilion", "bronze", "alabaster", "crimson"]
+        },
+        "stats": {
+          "type": "object"
+        },
+        "unlockedAchievements": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "nickname",
+        "clubOrTeam",
+        "seed",
+        "photoDataUrl",
+        "monogramStyle",
+        "stats",
+        "unlockedAchievements",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Real-time table match state with multi-level undo snapshots, ITTF serving state, bracket advancement links, and side swap state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "championshipId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["group", "knockout", "round_robin"]
+        },
+        "groupName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "round": {
+          "type": "integer"
+        },
+        "roundLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "matchNumber": {
+          "type": "integer"
+        },
+        "tableNumber": {
+          "type": "integer"
+        },
+        "playerAId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "playerBId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isBye": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "live", "finished"]
+        },
+        "setsHistory": {
+          "type": "array"
+        },
+        "currentSetScoreA": {
+          "type": "integer"
+        },
+        "currentSetScoreB": {
+          "type": "integer"
+        },
+        "setsWonA": {
+          "type": "integer"
+        },
+        "setsWonB": {
+          "type": "integer"
+        },
+        "initialServer": {
+          "type": "string",
+          "enum": ["A", "B"]
+        },
+        "currentServer": {
+          "type": "string",
+          "enum": ["A", "B"]
+        },
+        "sidesSwapped": {
+          "type": "boolean"
+        },
+        "sideSwapPending": {
+          "type": "boolean"
+        },
+        "winnerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "nextMatchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "nextMatchSlot": {
+          "type": "string",
+          "enum": ["A", "B"]
+        },
+        "momentumStreak": {
+          "type": "object"
+        },
+        "savedMatchPointsA": {
+          "type": "integer"
+        },
+        "savedMatchPointsB": {
+          "type": "integer"
+        },
+        "eventLog": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "championshipId",
+        "stage",
+        "groupName",
+        "round",
+        "roundLabel",
+        "matchNumber",
+        "tableNumber",
+        "playerAId",
+        "playerBId",
+        "isBye",
+        "status",
+        "setsHistory",
+        "currentSetScoreA",
+        "currentSetScoreB",
+        "setsWonA",
+        "setsWonB",
+        "initialServer",
+        "currentServer",
+        "sidesSwapped",
+        "sideSwapPending",
+        "winnerId",
+        "nextMatchId",
+        "nextMatchSlot",
+        "momentumStreak",
+        "savedMatchPointsA",
+        "savedMatchPointsB",
+        "eventLog",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private organizer profile records (PII restricted strictly to owner)."
+    },
+    "/sportPresets/{presetId}": {
+      "schema": { "$ref": "#/entities/SportPreset" },
+      "description": "Read-only sport presets catalog."
+    },
+    "/championships/{championshipId}": {
+      "schema": { "$ref": "#/entities/Championship" },
+      "description": "Tournament root documents with ownerId write lock and public live view."
+    },
+    "/championships/{championshipId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "Competitors belonging to a specific championship."
+    },
+    "/championships/{championshipId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Matches, bracket links, and live scoreboards belonging to a specific championship."
+    }
+  }
+}

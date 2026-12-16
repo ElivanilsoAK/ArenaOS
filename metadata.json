@@ -1,0 +1,6 @@
+{
+  "name": "ARENA OS",
+  "description": "Plataforma editorial multi-campeonatos em tempo real para organização, mesa de arbitragem e transmissão ao vivo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

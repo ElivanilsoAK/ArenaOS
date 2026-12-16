@@ -1,0 +1,381 @@
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Camera, Check, Sparkles, X } from 'lucide-react';
+import { MONOGRAM_STYLE_CONFIG, type ProcessedPortraitResult } from '../../lib/imageProcessor';
+import { PLAYER_LIMITS } from '../../lib/playerService';
+import { soundEngine } from '../../lib/soundEngine';
+import {
+  createEmptyPlayerStats,
+  type MonogramStyle,
+  type Player,
+  type PlayerFormInput,
+} from '../../types/player';
+import { PhotoCropperModal } from './PhotoCropperModal';
+import { PlayerCard } from './PlayerCard';
+
+interface PlayerFormDrawerProps {
+  open: boolean;
+  editingPlayer: Player | null;
+  defaultSeed: number;
+  onClose: () => void;
+  onSubmit: (input: PlayerFormInput, editingId?: string) => Promise<void>;
+}
+
+const MONOGRAM_KEYS: MonogramStyle[] = ['vermilion', 'bronze', 'alabaster', 'crimson'];
+
+export function PlayerFormDrawer({
+  open,
+  editingPlayer,
+  defaultSeed,
+  onClose,
+  onSubmit,
+}: PlayerFormDrawerProps) {
+  const [name, setName] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [clubOrTeam, setClubOrTeam] = useState('');
+  const [seed, setSeed] = useState(defaultSeed);
+  const [photoDataUrl, setPhotoDataUrl] = useState('');
+  const [photoInfoLabel, setPhotoInfoLabel] = useState<string | null>(null);
+  const [monogramStyle, setMonogramStyle] = useState<MonogramStyle>('vermilion');
+  const [cropperOpen, setCropperOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setFormError(null);
+    if (editingPlayer) {
+      setName(editingPlayer.name);
+      setNickname(editingPlayer.nickname);
+      setClubOrTeam(editingPlayer.clubOrTeam);
+      setSeed(editingPlayer.seed);
+      setPhotoDataUrl(editingPlayer.photoDataUrl);
+      setMonogramStyle(editingPlayer.monogramStyle);
+      setPhotoInfoLabel(editingPlayer.photoDataUrl ? 'Foto ativa' : null);
+    } else {
+      setName('');
+      setNickname('');
+      setClubOrTeam('');
+      setSeed(defaultSeed);
+      setPhotoDataUrl('');
+      setPhotoInfoLabel(null);
+      setMonogramStyle(MONOGRAM_KEYS[(defaultSeed - 1) % MONOGRAM_KEYS.length]);
+    }
+  }, [open, editingPlayer, defaultSeed]);
+
+  const handleCropConfirm = (res: ProcessedPortraitResult) => {
+    setPhotoDataUrl(res.dataUrl);
+    setPhotoInfoLabel(`${res.sizeKb} KB · ${res.format}`);
+    setCropperOpen(false);
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoDataUrl('');
+    setPhotoInfoLabel(null);
+    setCropperOpen(false);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name.trim().length < PLAYER_LIMITS.NAME_MIN) {
+      setFormError('Informe o nome completo do atleta.');
+      return;
+    }
+    setSaving(true);
+    setFormError(null);
+    try {
+      await onSubmit(
+        {
+          name: name.trim(),
+          nickname: nickname.trim(),
+          clubOrTeam: clubOrTeam.trim(),
+          seed: Math.max(1, Math.min(256, Math.round(seed) || defaultSeed)),
+          photoDataUrl,
+          monogramStyle,
+        },
+        editingPlayer?.id
+      );
+      onClose();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Falha ao salvar competidor.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const livePreviewPlayer: Player = {
+    id: editingPlayer?.id || 'preview',
+    ownerId: editingPlayer?.ownerId || 'preview',
+    name: name.trim() || 'Nome do Atleta',
+    nickname: nickname.trim() || 'Apelido de Mesa',
+    clubOrTeam: clubOrTeam.trim() || 'Clube / Equipe',
+    seed: Math.max(1, Math.min(256, Math.round(seed) || 1)),
+    photoDataUrl,
+    monogramStyle,
+    stats: editingPlayer?.stats || createEmptyPlayerStats(),
+    unlockedAchievements: editingPlayer?.unlockedAchievements || [],
+  };
+
+  return (
+    <>
+      <AnimatePresence>
+        {open && (
+          <div
+            className="fixed inset-0 z-[50] flex items-end md:items-stretch md:justify-end"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="player-drawer-title"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={onClose}
+              className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            />
+
+            {/* Side Drawer on Desktop >= 768px, Bottom Sheet on Mobile < 768px */}
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 40 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full md:max-w-xl bg-[#171619] border-t md:border-t-0 md:border-l border-[#2A282D] rounded-t-3xl md:rounded-none max-h-[93vh] md:max-h-screen flex flex-col"
+            >
+              <div className="md:hidden pt-3 pb-1 flex justify-center">
+                <div className="w-10 h-1 rounded-full bg-[#2A282D]" />
+              </div>
+
+              <div className="px-5 sm:px-6 py-4 border-b border-[#2A282D] flex items-center justify-between gap-3 min-w-0">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#D9A773] truncate">
+                    {editingPlayer ? 'Atualizar Card Editorial' : 'Forjar Novo Athlete Card'}
+                  </p>
+                  <h2
+                    id="player-drawer-title"
+                    className="font-editorial text-lg sm:text-xl font-bold text-[#F4EFE6] truncate"
+                  >
+                    {editingPlayer ? 'Editar Competidor' : 'Novo Competidor'}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Fechar formulário"
+                  className="min-w-[44px] min-h-[44px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <X className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSave} className="flex-1 flex flex-col min-h-0">
+                <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+                  {/* Live Mini Player Card Preview + Photo Trigger */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-[#0D0D0F] border border-[#2A282D] rounded-2xl p-4">
+                    <div className="sm:col-span-5 max-w-[200px] sm:max-w-none mx-auto w-full">
+                      <PlayerCard player={livePreviewPlayer} compactPreview readOnly />
+                    </div>
+
+                    <div className="sm:col-span-7 space-y-3 min-w-0">
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-[#F4EFE6]">
+                          Retrato WebP Otimizado
+                        </p>
+                        <p className="text-xs text-[#8E8985]">
+                          Recorte quadrado 1:1 com compressão automática abaixo de 35 KB.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playClick();
+                            setCropperOpen(true);
+                          }}
+                          className="min-h-[44px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-2 hover:brightness-110 transition whitespace-nowrap"
+                        >
+                          <Camera className="w-4 h-4 shrink-0" />
+                          <span>{photoDataUrl ? 'Ajustar / Trocar Foto' : 'Subir Foto'}</span>
+                        </button>
+                        {photoInfoLabel && (
+                          <span className="score-tabular text-[11px] font-semibold text-[#D9A773]">
+                            {photoInfoLabel}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Monogram Style Picker */}
+                      <div className="pt-2 space-y-1.5">
+                        <span className="text-[11px] text-[#8E8985] block">
+                          Acento Editorial / Monograma
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {MONOGRAM_KEYS.map((key) => {
+                            const cfg = MONOGRAM_STYLE_CONFIG[key];
+                            const selected = monogramStyle === key;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => {
+                                  soundEngine.playClick();
+                                  setMonogramStyle(key);
+                                }}
+                                aria-label={`Estilo ${cfg.label}`}
+                                title={cfg.label}
+                                className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-transform shrink-0 ${
+                                  selected
+                                    ? 'border-[#F4EFE6] scale-105'
+                                    : 'border-[#2A282D] opacity-70 hover:opacity-100'
+                                }`}
+                                style={{ backgroundColor: '#171619' }}
+                              >
+                                <span
+                                  className="w-4 h-4 rounded-full"
+                                  style={{ backgroundColor: cfg.accentHex }}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Form Fields */}
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="player-name"
+                          className="text-xs font-semibold text-[#F4EFE6]"
+                        >
+                          Nome Completo *
+                        </label>
+                        <span className="score-tabular text-[11px] text-[#8E8985]">
+                          {name.length}/{PLAYER_LIMITS.NAME_MAX}
+                        </span>
+                      </div>
+                      <input
+                        id="player-name"
+                        type="text"
+                        required
+                        maxLength={PLAYER_LIMITS.NAME_MAX}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Ex: Hugo Calderano da Silva"
+                        className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="player-nickname"
+                          className="text-xs font-semibold text-[#F4EFE6]"
+                        >
+                          Apelido / Alcunha
+                        </label>
+                        <input
+                          id="player-nickname"
+                          type="text"
+                          maxLength={PLAYER_LIMITS.NICKNAME_MAX}
+                          value={nickname}
+                          onChange={(e) => setNickname(e.target.value)}
+                          placeholder="Ex: O Relâmpago"
+                          className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="player-seed"
+                          className="text-xs font-semibold text-[#F4EFE6]"
+                        >
+                          Seed Inicial
+                        </label>
+                        <input
+                          id="player-seed"
+                          type="number"
+                          min={PLAYER_LIMITS.SEED_MIN}
+                          max={PLAYER_LIMITS.SEED_MAX}
+                          value={seed}
+                          onChange={(e) => setSeed(Number(e.target.value) || 1)}
+                          className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6] focus:border-[#FF4D2A] transition-colors"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="player-club"
+                        className="text-xs font-semibold text-[#F4EFE6]"
+                      >
+                        Clube / Setor / Equipe
+                      </label>
+                      <input
+                        id="player-club"
+                        type="text"
+                        maxLength={PLAYER_LIMITS.CLUB_MAX}
+                        value={clubOrTeam}
+                        onChange={(e) => setClubOrTeam(e.target.value)}
+                        placeholder="Ex: Clube Arena Paulista · Engenharia"
+                        className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  {formError && (
+                    <p className="text-xs font-medium text-[#E11D48]" role="alert">
+                      {formError}
+                    </p>
+                  )}
+                </div>
+
+                {/* Sticky Footer Actions */}
+                <div className="px-5 sm:px-6 py-4 border-t border-[#2A282D] bg-[#171619] flex items-center justify-between gap-3 pb-safe">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="min-h-[44px] px-4 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] whitespace-nowrap"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving || name.trim().length < 1}
+                    className="min-h-[46px] px-5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:brightness-110 disabled:opacity-45 whitespace-nowrap transition"
+                  >
+                    {editingPlayer ? (
+                      <Check className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>
+                      {saving
+                        ? 'Salvando...'
+                        : editingPlayer
+                          ? 'Atualizar Card'
+                          : 'Forjar Athlete Card'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Cropper Modal layered strictly above Drawer (z-[55] > z-[50]) */}
+      <PhotoCropperModal
+        open={cropperOpen}
+        initialPhotoUrl={photoDataUrl}
+        onClose={() => setCropperOpen(false)}
+        onConfirm={handleCropConfirm}
+        onRemovePhoto={handleRemovePhoto}
+      />
+    </>
+  );
+}
