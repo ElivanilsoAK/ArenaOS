@@ -22,7 +22,8 @@ export type ChampionshipFormat =
   | 'knockout'
   | 'single_elimination'
   | 'groups_knockout'
-  | 'round_robin';
+  | 'round_robin'
+  | 'quick_match';
 export type ChampionshipStatus = 'draft' | 'live' | 'completed';
 export type AccentHex = '#FF4D2A' | '#D9A773' | '#E11D48' | '#F4EFE6';
 

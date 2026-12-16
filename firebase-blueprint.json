@@ -103,7 +103,7 @@
         },
         "format": {
           "type": "string",
-          "enum": ["knockout", "single_elimination", "groups_knockout", "round_robin"]
+          "enum": ["knockout", "single_elimination", "groups_knockout", "round_robin", "quick_match"]
         },
         "tablesCount": {
           "type": "integer"

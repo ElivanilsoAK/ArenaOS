@@ -117,7 +117,7 @@ service cloud.firestore {
         && data.sportId is string && data.sportId.size() >= 2 && data.sportId.size() <= 64 && data.sportId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.presetId is string && data.presetId.size() >= 2 && data.presetId.size() <= 64 && data.presetId.matches('^[a-zA-Z0-9_\\-]+$')
         && isValidRulesConfig(data.rulesConfig)
-        && data.format in ['knockout', 'single_elimination', 'groups_knockout', 'round_robin']
+        && data.format in ['knockout', 'single_elimination', 'groups_knockout', 'round_robin', 'quick_match']
         && data.tablesCount is int && data.tablesCount >= 1 && data.tablesCount <= 32
         && data.status in ['draft', 'live', 'completed']
         && data.featuredMatchId is string && data.featuredMatchId.size() <= 128

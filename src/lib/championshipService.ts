@@ -24,7 +24,7 @@ import type {
   ChampionshipStatus,
   RulesConfig,
 } from '../types/arena';
-import type { Player } from '../types/player';
+import type { MonogramStyle, Player } from '../types/player';
 
 // Blueprint maxLength / pattern synchronization
 export const BLUEPRINT_LIMITS = {
@@ -46,6 +46,21 @@ export const BLUEPRINT_LIMITS = {
   SWITCH_AT_MIN: 0,
   SWITCH_AT_MAX: 25,
 } as const;
+
+export function normalizeSlugInput(raw: string): string {
+  const trimmed = raw.trim();
+  // Support pasting full URLs like https://.../live/my-slug or /live/my-slug
+  const liveMatch = trimmed.match(/\/live\/([^/?#\s]+)/i);
+  const candidate = liveMatch ? liveMatch[1] : trimmed;
+  return candidate
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, BLUEPRINT_LIMITS.SLUG_MAX);
+}
 
 export function slugifyChampionshipName(rawName: string): string {
   const base = rawName
@@ -135,6 +150,8 @@ export interface CreateChampionshipInput {
   format: ChampionshipFormat;
   tablesCount: number;
   isPublic?: boolean;
+  status?: ChampionshipStatus;
+  featuredMatchId?: string;
 }
 
 export async function createChampionship(input: CreateChampionshipInput): Promise<Championship> {
@@ -144,13 +161,7 @@ export async function createChampionship(input: CreateChampionshipInput): Promis
   }
 
   let slug = input.customSlug
-    ? input.customSlug
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, BLUEPRINT_LIMITS.SLUG_MAX)
+    ? normalizeSlugInput(input.customSlug)
     : slugifyChampionshipName(cleanName);
 
   if (slug.length < BLUEPRINT_LIMITS.SLUG_MIN || !BLUEPRINT_LIMITS.SLUG_REGEX.test(slug)) {
@@ -184,8 +195,8 @@ export async function createChampionship(input: CreateChampionshipInput): Promis
     rulesConfig: sanitizedRules,
     format: input.format,
     tablesCount,
-    status: 'draft' as ChampionshipStatus,
-    featuredMatchId: '',
+    status: (input.status ?? 'draft') as ChampionshipStatus,
+    featuredMatchId: (input.featuredMatchId ?? '').slice(0, 128),
     isPublic: input.isPublic ?? true,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -457,5 +468,196 @@ export async function deleteChampionshipWithSubcollections(
     await deleteDoc(doc(db, 'championships', championshipId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * Lightweight public lookup used by the Landing Page Spectator Portal
+ * to verify if a championship slug exists before navigating.
+ */
+export async function checkPublicChampionshipBySlug(
+  rawSlug: string
+): Promise<Championship | null> {
+  const slug = normalizeSlugInput(rawSlug);
+  if (slug.length < BLUEPRINT_LIMITS.SLUG_MIN) return null;
+
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'championships'),
+        where('slug', '==', slug),
+        where('isPublic', '==', true),
+        limit(1)
+      )
+    );
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    return { id: d.id, ...(d.data() as Omit<Championship, 'id'>) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lightweight client-side query fetching up to `maxCount` (default 4) recent public
+ * championships currently marked as `live`, without requiring composite indexes.
+ */
+export async function fetchRecentPublicLiveChampionships(
+  maxCount = 4
+): Promise<Championship[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'championships'),
+        where('isPublic', '==', true),
+        where('status', '==', 'live'),
+        limit(16)
+      )
+    );
+    const items: Championship[] = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<Championship, 'id'>),
+    }));
+    items.sort((a, b) => {
+      const aMs =
+        a.updatedAt && typeof (a.updatedAt as { toMillis?: () => number }).toMillis === 'function'
+          ? (a.updatedAt as { toMillis: () => number }).toMillis()
+          : 0;
+      const bMs =
+        b.updatedAt && typeof (b.updatedAt as { toMillis?: () => number }).toMillis === 'function'
+          ? (b.updatedAt as { toMillis: () => number }).toMillis()
+          : 0;
+      return bMs - aMs;
+    });
+    return items.slice(0, maxCount);
+  } catch {
+    return [];
+  }
+}
+
+export interface QuickMatchPlayerInput {
+  name: string;
+  nickname?: string;
+  photoDataUrl?: string;
+  monogramStyle?: MonogramStyle;
+}
+
+export interface CreateQuickMatchInput {
+  ownerId: string;
+  sportId: string;
+  presetId: string;
+  rulesConfig: RulesConfig;
+  playerA: QuickMatchPlayerInput;
+  playerB: QuickMatchPlayerInput;
+}
+
+/**
+ * Creates a standalone 1v1 Quick Match ("Desafio X1") in Firestore:
+ * - Championship with format: 'quick_match', status: 'live', tablesCount: 1, featuredMatchId: matchId
+ * - 2 Players (seed 1 & 2) with optional WebP portraits
+ * - 1 Live Match ready for immediate Umpire Console scoring
+ */
+export async function createQuickMatchChampionship(
+  input: CreateQuickMatchInput
+): Promise<{ championship: Championship; matchId: string }> {
+  const nameA = input.playerA.name.trim().slice(0, 120);
+  const nameB = input.playerB.name.trim().slice(0, 120);
+  if (nameA.length < 1 || nameB.length < 1) {
+    throw new Error('Informe os nomes dos dois competidores para iniciar o Desafio X1.');
+  }
+
+  const shortA = nameA.split(/\s+/)[0] || nameA;
+  const shortB = nameB.split(/\s+/)[0] || nameB;
+  const title = `Desafio X1: ${shortA} vs ${shortB}`.slice(0, BLUEPRINT_LIMITS.NAME_MAX);
+
+  const matchId = `m-x1-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const playerAId = `p-x1a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+  const playerBId = `p-x1b-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+
+  const championship = await createChampionship({
+    ownerId: input.ownerId,
+    name: title,
+    sportId: input.sportId,
+    presetId: input.presetId,
+    rulesConfig: input.rulesConfig,
+    format: 'quick_match',
+    tablesCount: 1,
+    isPublic: true,
+    status: 'live',
+    featuredMatchId: matchId,
+  });
+
+  const batchPath = `championships/${championship.id}/matches/${matchId}`;
+  try {
+    const batch = writeBatch(db);
+    const pARef = doc(db, 'championships', championship.id, 'players', playerAId);
+    const pBRef = doc(db, 'championships', championship.id, 'players', playerBId);
+    const matchRef = doc(db, 'championships', championship.id, 'matches', matchId);
+
+    batch.set(pARef, {
+      ownerId: input.ownerId,
+      name: nameA,
+      nickname: (input.playerA.nickname || '').trim().slice(0, 60),
+      clubOrTeam: 'Desafio X1',
+      seed: 1,
+      photoDataUrl: (input.playerA.photoDataUrl || '').slice(0, 60000),
+      monogramStyle: input.playerA.monogramStyle || 'vermilion',
+      stats: createEmptyPlayerStats(),
+      unlockedAchievements: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(pBRef, {
+      ownerId: input.ownerId,
+      name: nameB,
+      nickname: (input.playerB.nickname || '').trim().slice(0, 60),
+      clubOrTeam: 'Desafio X1',
+      seed: 2,
+      photoDataUrl: (input.playerB.photoDataUrl || '').slice(0, 60000),
+      monogramStyle: input.playerB.monogramStyle || 'bronze',
+      stats: createEmptyPlayerStats(),
+      unlockedAchievements: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(matchRef, {
+      ownerId: input.ownerId,
+      championshipId: championship.id,
+      stage: 'knockout',
+      groupName: null,
+      round: 1,
+      roundLabel: 'Desafio X1',
+      matchNumber: 1,
+      tableNumber: 1,
+      playerAId,
+      playerBId,
+      isBye: false,
+      status: 'live',
+      setsHistory: [],
+      currentSetScoreA: 0,
+      currentSetScoreB: 0,
+      setsWonA: 0,
+      setsWonB: 0,
+      initialServer: 'A',
+      currentServer: 'A',
+      sidesSwapped: false,
+      sideSwapPending: false,
+      winnerId: null,
+      nextMatchId: null,
+      nextMatchSlot: null,
+      momentumStreak: { player: null, count: 0 },
+      savedMatchPointsA: 0,
+      savedMatchPointsB: 0,
+      eventLog: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+    return { championship, matchId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, batchPath);
   }
 }

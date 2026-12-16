@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
   Copy,
   CopyPlus,
+  Crown,
+  Download,
   FileText,
   FlaskConical,
   GitBranch,
@@ -14,6 +16,7 @@ import {
   QrCode,
   Save,
   Sparkles,
+  Swords,
   Trash2,
   Tv,
   Users,
@@ -28,12 +31,13 @@ import {
   updateChampionshipStatus,
   updateFeaturedMatch,
 } from '../lib/championshipService';
+import { downloadChampionshipBackupJson } from '../lib/backupService';
 import { subscribeToPlayers } from '../lib/playerService';
 import { subscribeToMatches } from '../lib/matchService';
 import { postDemoSync, subscribeDemoSync } from '../lib/demoSync';
 import { ACHIEVEMENTS_CATALOG } from '../lib/achievementsCatalog';
 import {
-  FORMAT_OPTIONS,
+  getFormatLabel,
   getRulesSummaryLabel,
   getSportPreset,
   QA_DEMO_SLUG,
@@ -68,12 +72,16 @@ type AdminTab = 'overview' | 'players' | 'bracket' | 'umpire';
 
 export function ChampionshipAdminPage() {
   const { slug = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, authReady, connectionStatus, setConnectionStatus, muted, toggleMute } =
     useFirebase();
   const { pushToast } = useToast();
 
   const isDemo = slug === QA_DEMO_SLUG;
+  const requestedTab = searchParams.get('tab') as AdminTab | null;
+  const requestedMatchId = searchParams.get('match');
+
   const [championship, setChampionship] = useState<Championship | null>(
     isDemo ? QA_STRESS_CHAMPIONSHIP : null
   );
@@ -82,9 +90,15 @@ export function ChampionshipAdminPage() {
   const [playersLoading, setPlayersLoading] = useState(!isDemo);
   const [matches, setMatches] = useState<Match[]>(isDemo ? QA_STRESS_MATCHES : []);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(
-    isDemo ? QA_STRESS_CHAMPIONSHIP.featuredMatchId : null
+    requestedMatchId || (isDemo ? QA_STRESS_CHAMPIONSHIP.featuredMatchId : null)
   );
-  const [activeTab, setActiveTab] = useState<AdminTab>(isDemo ? 'bracket' : 'players');
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    requestedTab && ['overview', 'players', 'bracket', 'umpire'].includes(requestedTab)
+      ? requestedTab
+      : isDemo
+        ? 'bracket'
+        : 'players'
+  );
   const [shareOpen, setShareOpen] = useState(false);
   const [cloneOpen, setCloneOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -102,7 +116,19 @@ export function ChampionshipAdminPage() {
     if (!championship) return;
     setEditName(championship.name);
     setEditTables(championship.tablesCount);
-  }, [championship?.id, championship?.name, championship?.tablesCount]);
+    // Auto-select featured match & Umpire tab for standalone Quick Match (X1)
+    if (championship.format === 'quick_match' && championship.featuredMatchId && !selectedMatchId) {
+      setSelectedMatchId(championship.featuredMatchId);
+      setActiveTab('umpire');
+    }
+  }, [
+    championship?.id,
+    championship?.name,
+    championship?.tablesCount,
+    championship?.format,
+    championship?.featuredMatchId,
+    selectedMatchId,
+  ]);
 
   useEffect(() => {
     if (isDemo) {
@@ -513,9 +539,7 @@ export function ChampionshipAdminPage() {
                       {isDemo ? 'Dados de Estresse QA' : currentSport.name}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>
-                      {FORMAT_OPTIONS.find((f) => f.id === championship.format)?.label}
-                    </span>
+                    <span>{getFormatLabel(championship.format)}</span>
                     <span aria-hidden="true">·</span>
                     <span className="score-tabular">
                       {getRulesSummaryLabel(championship.sportId, championship.rulesConfig)}
@@ -573,6 +597,32 @@ export function ChampionshipAdminPage() {
                 </div>
               </div>
 
+              {/* Quick Match (X1) 1-Click Broadcast Banner */}
+              {championship.format === 'quick_match' && (
+                <div className="rounded-2xl bg-[#171619] border border-[#FF4D2A]/45 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Swords className="w-4 h-4 text-[#FF4D2A] shrink-0" />
+                    <p className="text-xs text-[#F4EFE6] truncate">
+                      <strong className="text-[#FF4D2A]">Desafio X1 Ao Vivo:</strong> escaneie o QR
+                      Code ou abra o link público para exibir no telão.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setShareOpen(true);
+                      }}
+                      className="min-h-[38px] px-3.5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap hover:brightness-110 transition"
+                    >
+                      <QrCode className="w-3.5 h-3.5 shrink-0" />
+                      <span>QR Code do Telão</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* TAB 1: OVERVIEW & LINKS */}
               {activeTab === 'overview' && (
                 <div className="space-y-6">
@@ -612,8 +662,8 @@ export function ChampionshipAdminPage() {
                     </div>
                   </div>
 
-                  {/* Export & New Edition Quick Actions */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Export, Clone & JSON Backup Quick Actions */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <button
                       type="button"
                       onClick={() => {
@@ -627,7 +677,7 @@ export function ChampionshipAdminPage() {
                           Pôster Resumo & WhatsApp
                         </p>
                         <p className="font-editorial text-sm font-bold text-[#F4EFE6] truncate">
-                          Exportar Pódio, Súmula e PDF Editorial
+                          Exportar Pódio, Súmula e PDF
                         </p>
                       </div>
                       <FileText className="w-5 h-5 text-[#D9A773] shrink-0" />
@@ -646,10 +696,34 @@ export function ChampionshipAdminPage() {
                           Criar Nova Edição
                         </p>
                         <p className="font-editorial text-sm font-bold text-[#F4EFE6] truncate">
-                          Clonar Regras e Elenco de Atletas WebP
+                          Clonar Regras e Atletas WebP
                         </p>
                       </div>
                       <CopyPlus className="w-5 h-5 text-[#FF4D2A] shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        const res = downloadChampionshipBackupJson(championship, players, matches);
+                        pushToast(
+                          'Backup JSON baixado',
+                          `${res.filename} (${res.sizeKb} KB · ${players.length} atletas, ${matches.length} jogos).`,
+                          'bronze'
+                        );
+                      }}
+                      className="text-left bg-[#171619] border border-[#2A282D] hover:border-[#D9A773] rounded-2xl p-5 flex items-center justify-between gap-4 transition-colors min-w-0"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-xs font-semibold text-[#D9A773]">
+                          Portabilidade (.json)
+                        </p>
+                        <p className="font-editorial text-sm font-bold text-[#F4EFE6] truncate">
+                          Exportar Backup Completo
+                        </p>
+                      </div>
+                      <Download className="w-5 h-5 text-[#D9A773] shrink-0" />
                     </button>
                   </div>
 
@@ -952,6 +1026,14 @@ export function ChampionshipAdminPage() {
                         {s.name}
                       </button>
                     ))}
+                    <Link
+                      to="/admin?view=ranking&demo=1"
+                      onClick={() => soundEngine.playClick()}
+                      className="min-h-[38px] px-3 rounded-xl text-xs font-bold border border-[#D9A773]/60 bg-[#0D0D0F] text-[#D9A773] hover:border-[#FF4D2A] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    >
+                      <Crown className="w-3.5 h-3.5 shrink-0" />
+                      <span>Ver Ranking da Liga QA</span>
+                    </Link>
                   </div>
                 </div>
               )}

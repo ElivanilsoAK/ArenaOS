@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
   CopyPlus,
+  Crown,
   ExternalLink,
   FlaskConical,
   LayoutGrid,
@@ -16,9 +17,11 @@ import {
   Radio,
   Search,
   SlidersHorizontal,
+  Swords,
   Trash2,
   Trophy,
   Tv,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
@@ -28,7 +31,11 @@ import {
   subscribeOwnerChampionships,
 } from '../lib/championshipService';
 import {
-  FORMAT_OPTIONS,
+  parseAndValidateBackupJson,
+  restoreChampionshipFromBackup,
+} from '../lib/backupService';
+import {
+  getFormatLabel,
   getRulesSummaryLabel,
   getSportPreset,
   QA_DEMO_SLUG,
@@ -44,8 +51,10 @@ import {
   SoundToggleButton,
 } from '../components/ArenaPrimitives';
 import { CreateChampionshipWizard } from '../components/CreateChampionshipWizard';
+import { QuickMatchModal } from '../components/QuickMatchModal';
 import { CloneChampionshipModal } from '../components/CloneChampionshipModal';
 import { ShareLinksModal } from '../components/ShareLinksModal';
+import { LeagueRankingView } from '../components/LeagueRankingView';
 import { useToast } from '../components/ToastProvider';
 
 export function AdminHubPage() {
@@ -62,6 +71,15 @@ export function AdminHubPage() {
   } = useFirebase();
   const { pushToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const initialHubView =
+    searchParams.get('view') === 'ranking'
+      ? 'ranking'
+      : searchParams.get('view') === 'sports'
+        ? 'sports'
+        : 'tournaments';
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [championships, setChampionships] = useState<Championship[]>([]);
@@ -69,14 +87,18 @@ export function AdminHubPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | ChampionshipStatus>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [quickMatchOpen, setQuickMatchOpen] = useState(false);
+  const [importingBackup, setImportingBackup] = useState(false);
   const [shareTarget, setShareTarget] = useState<{ name: string; slug: string } | null>(null);
   const [cloneTarget, setCloneTarget] = useState<Championship | null>(null);
   const [deleteModalTarget, setDeleteModalTarget] = useState<Championship | null>(null);
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [qaPanelOpen, setQaPanelOpen] = useState(false);
-  const [includeQaInGrid, setIncludeQaInGrid] = useState(false);
-  const [activeHubView, setActiveHubView] = useState<'tournaments' | 'sports'>('tournaments');
+  const [includeQaInGrid, setIncludeQaInGrid] = useState(searchParams.get('demo') === '1');
+  const [activeHubView, setActiveHubView] = useState<'tournaments' | 'ranking' | 'sports'>(
+    initialHubView
+  );
 
   useEffect(() => {
     if (!authReady) return;
@@ -155,8 +177,38 @@ export function AdminHubPage() {
     }
   };
 
-  const formatLabel = (fmt: Championship['format']) =>
-    FORMAT_OPTIONS.find((f) => f.id === fmt)?.label || fmt;
+  const handleImportBackupFile = async (file: File | undefined | null) => {
+    if (!file) return;
+    if (!user) {
+      pushToast('Faça login com Google para restaurar', 'Conecte sua conta para importar o backup.', 'critical');
+      return;
+    }
+
+    setImportingBackup(true);
+    soundEngine.playClick();
+    try {
+      const rawText = await file.text();
+      const validated = parseAndValidateBackupJson(rawText);
+      const restored = await restoreChampionshipFromBackup(validated, user.uid);
+      soundEngine.playVictoryChord();
+      pushToast(
+        'Backup restaurado com sucesso!',
+        `${restored.playersCount} atletas e ${restored.matchesCount} partidas importados.`,
+        'bronze'
+      );
+      navigate(`/admin/${restored.championship.slug}`);
+    } catch (err) {
+      pushToast(
+        'Falha ao importar backup JSON',
+        err instanceof Error ? err.message : 'Verifique se o arquivo é um backup válido do ARENA OS.',
+        'critical'
+      );
+    } finally {
+      setImportingBackup(false);
+    }
+  };
+
+  const formatLabel = (fmt: Championship['format']) => getFormatLabel(fmt);
 
   const statusText = (s: ChampionshipStatus) =>
     s === 'live' ? 'Ao Vivo' : s === 'completed' ? 'Finalizado' : 'Rascunho';
@@ -212,6 +264,22 @@ export function AdminHubPage() {
           >
             <LayoutGrid className="w-4 h-4 shrink-0" />
             {!sidebarCollapsed && <span className="truncate">Campeonatos</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              setActiveHubView('ranking');
+            }}
+            className={`w-full min-h-[44px] px-3 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors ${
+              activeHubView === 'ranking'
+                ? 'bg-[#FF4D2A]/15 text-[#FF4D2A]'
+                : 'text-[#8E8985] hover:text-[#F4EFE6] hover:bg-[#0D0D0F]'
+            }`}
+          >
+            <Crown className="w-4 h-4 shrink-0 text-[#D9A773]" />
+            {!sidebarCollapsed && <span className="truncate">Ranking & Hall da Fama</span>}
           </button>
 
           <button
@@ -320,25 +388,72 @@ export function AdminHubPage() {
               <p className="text-xs font-medium text-[#D9A773]">
                 {activeHubView === 'tournaments'
                   ? 'Hub do Organizador · /admin'
-                  : 'Arquitetura Modular · SportPresets'}
+                  : activeHubView === 'ranking'
+                    ? 'Consolidação Entre Edições · Hall da Fama'
+                    : 'Arquitetura Modular · SportPresets'}
               </p>
               <h1 className="font-editorial text-2xl sm:text-3xl font-extrabold text-[#F4EFE6] truncate">
-                {activeHubView === 'tournaments' ? 'Seus Campeonatos' : 'Modalidades da Arena'}
+                {activeHubView === 'tournaments'
+                  ? 'Seus Campeonatos'
+                  : activeHubView === 'ranking'
+                    ? 'Ranking Geral & Hall da Fama'
+                    : 'Modalidades da Arena'}
               </h1>
             </div>
 
             {user && activeHubView === 'tournaments' && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playClick();
-                  setWizardOpen(true);
-                }}
-                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-110 transition whitespace-nowrap shrink-0"
-              >
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>Novo Campeonato</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <input
+                  ref={backupFileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleImportBackupFile(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={importingBackup}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    backupFileInputRef.current?.click();
+                  }}
+                  className="min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#2A282D] bg-[#171619] text-[#F4EFE6] hover:border-[#D9A773] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  {importingBackup ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-[#D9A773] shrink-0" />
+                  ) : (
+                    <Upload className="w-4 h-4 text-[#D9A773] shrink-0" />
+                  )}
+                  <span>{importingBackup ? 'Restaurando...' : 'Importar Backup JSON'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setQuickMatchOpen(true);
+                  }}
+                  className="min-h-[46px] px-4 py-2.5 rounded-xl border border-[#D9A773]/60 bg-[#171619] text-[#D9A773] hover:border-[#FF4D2A] hover:text-[#F4EFE6] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition whitespace-nowrap shrink-0"
+                >
+                  <Swords className="w-4 h-4 shrink-0" />
+                  <span>Partida Rápida (X1)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setWizardOpen(true);
+                  }}
+                  className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 hover:brightness-110 transition whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>Novo Campeonato</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -430,8 +545,14 @@ export function AdminHubPage() {
             </motion.section>
           )}
 
-          {/* Sports Presets View */}
-          {activeHubView === 'sports' ? (
+          {/* Ranking & Hall of Fame View (S5-T03) */}
+          {activeHubView === 'ranking' ? (
+            <LeagueRankingView
+              championships={championships}
+              includeDemoData={includeQaInGrid || !user}
+              onToggleDemoData={() => setIncludeQaInGrid((v) => !v)}
+            />
+          ) : activeHubView === 'sports' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {SPORT_PRESETS.map((sport) => (
                 <article
@@ -753,38 +874,51 @@ export function AdminHubPage() {
             type="button"
             onClick={() => {
               soundEngine.playClick();
-              setQaPanelOpen((v) => !v);
+              setActiveHubView('ranking');
             }}
             className={`h-full flex flex-col items-center justify-center gap-1 ${
-              qaPanelOpen ? 'text-[#D9A773]' : 'text-[#8E8985]'
+              activeHubView === 'ranking' ? 'text-[#D9A773]' : 'text-[#8E8985]'
             }`}
           >
-            <FlaskConical className="w-5 h-5 shrink-0" />
-            <span className="text-[10px] font-medium whitespace-nowrap">QA</span>
+            <Crown className="w-5 h-5 shrink-0" />
+            <span className="text-[10px] font-medium whitespace-nowrap">Liga</span>
           </button>
 
           <button
             type="button"
             onClick={() => {
               soundEngine.playClick();
-              navigate(`/live/${QA_DEMO_SLUG}`);
+              if (user) setQuickMatchOpen(true);
+              else loginWithGoogle();
             }}
             className="h-full flex flex-col items-center justify-center gap-1 text-[#8E8985] hover:text-[#F4EFE6]"
           >
-            <Tv className="w-5 h-5 shrink-0" />
-            <span className="text-[10px] font-medium whitespace-nowrap">Telão</span>
+            <Swords className="w-5 h-5 text-[#D9A773] shrink-0" />
+            <span className="text-[10px] font-medium whitespace-nowrap">X1</span>
           </button>
         </div>
       </nav>
 
       {/* Modals */}
       {user && (
-        <CreateChampionshipWizard
-          open={wizardOpen}
-          onClose={() => setWizardOpen(false)}
-          ownerId={user.uid}
-          onCreated={() => {}}
-        />
+        <>
+          <CreateChampionshipWizard
+            open={wizardOpen}
+            onClose={() => setWizardOpen(false)}
+            ownerId={user.uid}
+            onCreated={() => {}}
+            onSwitchToQuickMatch={() => setQuickMatchOpen(true)}
+          />
+
+          <QuickMatchModal
+            open={quickMatchOpen}
+            onClose={() => setQuickMatchOpen(false)}
+            ownerId={user.uid}
+            onCreated={(champ, matchId) =>
+              navigate(`/admin/${champ.slug}?tab=umpire&match=${matchId}&quick=1`)
+            }
+          />
+        </>
       )}
 
       <ShareLinksModal

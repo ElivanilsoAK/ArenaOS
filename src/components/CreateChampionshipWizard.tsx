@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Layers,
   Sliders,
+  Swords,
   Trophy,
   X,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ interface CreateChampionshipWizardProps {
   onClose: () => void;
   ownerId: string;
   onCreated: (championship: Championship) => void;
+  onSwitchToQuickMatch?: () => void;
 }
 
 export function CreateChampionshipWizard({
@@ -39,6 +41,7 @@ export function CreateChampionshipWizard({
   onClose,
   ownerId,
   onCreated,
+  onSwitchToQuickMatch,
 }: CreateChampionshipWizardProps) {
   const { pushToast } = useToast();
   const defaultSport = SPORT_PRESETS[0];
@@ -230,6 +233,33 @@ export function CreateChampionshipWizard({
             <div className="p-6 overflow-y-auto space-y-6 flex-1">
               {step === 1 && (
                 <div className="space-y-6">
+                  {onSwitchToQuickMatch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        resetAndClose();
+                        onSwitchToQuickMatch();
+                      }}
+                      className="w-full p-3.5 rounded-xl bg-[#0D0D0F] border border-[#D9A773]/45 hover:border-[#FF4D2A] flex items-center justify-between gap-3 text-left transition-colors min-w-0"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#FF4D2A]/15 text-[#FF4D2A] flex items-center justify-center shrink-0">
+                          <Swords className="w-4 h-4 shrink-0" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-[#D9A773] truncate">
+                            Quer só um duelo avulso agora?
+                          </p>
+                          <p className="text-xs text-[#F4EFE6] truncate">
+                            Abrir Partida Rápida (X1) sem chaveamento em 15 segundos
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-[#FF4D2A] shrink-0" />
+                    </button>
+                  )}
+
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <label htmlFor="champ-name" className="text-sm font-semibold text-[#F4EFE6]">

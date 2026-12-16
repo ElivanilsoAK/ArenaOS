@@ -395,6 +395,11 @@ export const FORMAT_OPTIONS: {
   },
 ];
 
+export function getFormatLabel(format: ChampionshipFormat): string {
+  if (format === 'quick_match') return 'Partida Rápida (X1)';
+  return FORMAT_OPTIONS.find((f) => f.id === format)?.label ?? format;
+}
+
 export const QA_DEMO_SLUG = 'demo-qa-stress';
 
 export const QA_STRESS_CHAMPIONSHIP: Championship = {
