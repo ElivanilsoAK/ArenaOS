@@ -45,21 +45,51 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     id: 'imbativel',
     code: 'UNDEFEATED_CHAMP',
     title: 'Imbatível',
-    description: 'Campanha invicta do primeiro saque até o troféu final.',
+    description: 'Campanha invicta do primeiro confronto até o troféu final.',
     criteria: 'Conquistar o campeonato sem perder nenhuma partida.',
     rarity: 'lendario',
     iconName: 'crown',
-    sportId: 'table-tennis',
+    sportId: 'all',
   },
   {
     id: 'rei_da_mesa',
     code: 'TOURNAMENT_KING',
-    title: 'Rei da Mesa',
+    title: 'Rei da Arena',
     description: 'Consagração máxima no topo da chave principal da arena.',
     criteria: 'Coroar-se campeão do torneio.',
     rarity: 'epico',
     iconName: 'trophy',
-    sportId: 'table-tennis',
+    sportId: 'all',
+  },
+  {
+    id: 'goleada',
+    code: 'EAFC_GOLEADA_5',
+    title: 'Goleada',
+    description: 'Superioridade ofensiva avassaladora nos gramados virtuais.',
+    criteria: 'Vencer uma partida de EA FC por 5 ou mais gols de diferença.',
+    rarity: 'epico',
+    iconName: 'flame',
+    sportId: 'ea-fc',
+  },
+  {
+    id: 'muralha_fc',
+    code: 'EAFC_CLEAN_SHEET',
+    title: 'Baliza Zero',
+    description: 'Defesa impenetrável fechando o placar sem sofrer um único gol.',
+    criteria: 'Vencer uma partida de EA FC sem sofrer gols.',
+    rarity: 'lendario',
+    iconName: 'shield',
+    sportId: 'ea-fc',
+  },
+  {
+    id: 'tacada_limpa',
+    code: 'SNOOKER_CLEAN_SWEEP',
+    title: 'Tacada Limpa',
+    description: 'Controle cirúrgico do pano verde vencendo todos os frames da série.',
+    criteria: 'Vencer uma partida de Sinuca sem perder nenhum frame.',
+    rarity: 'epico',
+    iconName: 'zap',
+    sportId: 'billiards',
   },
 ];
 
@@ -118,5 +148,8 @@ export function getAchievementById(id: string): AchievementDefinition | undefine
 }
 
 export function getAchievementsBySport(sportId: string): AchievementDefinition[] {
-  return ACHIEVEMENTS_CATALOG.filter((a) => a.sportId === sportId);
+  const filtered = ACHIEVEMENTS_CATALOG.filter(
+    (a) => a.sportId === sportId || a.sportId === 'all'
+  );
+  return filtered.length > 0 ? filtered : ACHIEVEMENTS_CATALOG;
 }

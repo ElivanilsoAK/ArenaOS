@@ -42,14 +42,30 @@ export interface RulePresetOption {
   rules: RulesConfig;
 }
 
+export interface SportUiMeta {
+  unitLabel: string;
+  unitSingular: string;
+  unitShort: string;
+  periodLabel: string;
+  periodPlural: string;
+  hasServeIndicator: boolean;
+  serveActiveLabel: string;
+  serveIdleLabel: string;
+  supportsSideSwap: boolean;
+  manualMatchFinish?: boolean;
+  venueUnitLabel: string;
+  venueUnitPlural: string;
+}
+
 export interface SportPreset {
   id: string;
   name: string;
   slug: string;
-  icon: 'table-tennis' | 'billiards' | 'chess' | 'beach-tennis';
+  icon: 'table-tennis' | 'billiards' | 'ea-fc' | 'chess' | 'beach-tennis' | 'padel';
   isActive: boolean;
   comingSoon?: boolean;
   description: string;
+  ui: SportUiMeta;
   defaultRules: RulesConfig;
   rulePresets: RulePresetOption[];
 }

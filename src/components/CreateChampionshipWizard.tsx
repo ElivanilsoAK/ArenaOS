@@ -12,7 +12,12 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { FORMAT_OPTIONS, SPORT_PRESETS } from '../data/sportPresets';
+import {
+  FORMAT_OPTIONS,
+  getRulesSummaryLabel,
+  getSportPreset,
+  SPORT_PRESETS,
+} from '../data/sportPresets';
 import {
   BLUEPRINT_LIMITS,
   createChampionship,
@@ -36,14 +41,14 @@ export function CreateChampionshipWizard({
   onCreated,
 }: CreateChampionshipWizardProps) {
   const { pushToast } = useToast();
-  const tableTennis = SPORT_PRESETS[0];
+  const defaultSport = SPORT_PRESETS[0];
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [name, setName] = useState('');
   const [customSlug, setCustomSlug] = useState('');
-  const [sportId, setSportId] = useState(tableTennis.id);
-  const [presetId, setPresetId] = useState(tableTennis.rulePresets[0].id);
-  const [rules, setRules] = useState<RulesConfig>(tableTennis.rulePresets[0].rules);
+  const [sportId, setSportId] = useState(defaultSport.id);
+  const [presetId, setPresetId] = useState(defaultSport.rulePresets[0].id);
+  const [rules, setRules] = useState<RulesConfig>(defaultSport.rulePresets[0].rules);
   const [showCustomRules, setShowCustomRules] = useState(false);
   const [format, setFormat] = useState<ChampionshipFormat>('knockout');
   const [tablesCount, setTablesCount] = useState(4);
@@ -51,6 +56,8 @@ export function CreateChampionshipWizard({
   const [submitting, setSubmitting] = useState(false);
   const [createdChamp, setCreatedChamp] = useState<Championship | null>(null);
   const [copiedLink, setCopiedLink] = useState<'admin' | 'live' | null>(null);
+
+  const selectedSport = useMemo(() => getSportPreset(sportId), [sportId]);
 
   const previewSlug = useMemo(() => {
     if (customSlug.trim()) {
@@ -70,8 +77,9 @@ export function CreateChampionshipWizard({
     setStep(1);
     setName('');
     setCustomSlug('');
-    setPresetId(tableTennis.rulePresets[0].id);
-    setRules(tableTennis.rulePresets[0].rules);
+    setSportId(defaultSport.id);
+    setPresetId(defaultSport.rulePresets[0].id);
+    setRules(defaultSport.rulePresets[0].rules);
     setShowCustomRules(false);
     setFormat('knockout');
     setTablesCount(4);
@@ -80,9 +88,25 @@ export function CreateChampionshipWizard({
     onClose();
   };
 
+  const handleSelectSport = (nextSportId: string) => {
+    const nextSport = getSportPreset(nextSportId);
+    if (nextSport.comingSoon) return;
+    soundEngine.playClick();
+    setSportId(nextSport.id);
+    setShowCustomRules(false);
+    const firstPreset = nextSport.rulePresets[0];
+    if (firstPreset) {
+      setPresetId(firstPreset.id);
+      setRules({ ...firstPreset.rules });
+    } else {
+      setPresetId(`default-${nextSport.id}`);
+      setRules({ ...nextSport.defaultRules });
+    }
+  };
+
   const handleSelectPreset = (id: string) => {
     soundEngine.playClick();
-    const found = tableTennis.rulePresets.find((p) => p.id === id);
+    const found = selectedSport.rulePresets.find((p) => p.id === id);
     if (found) {
       setPresetId(found.id);
       setRules({ ...found.rules });
@@ -102,7 +126,7 @@ export function CreateChampionshipWizard({
         name: name.trim(),
         customSlug: customSlug.trim() || undefined,
         sportId,
-        presetId: showCustomRules ? 'custom-table-tennis' : presetId,
+        presetId: showCustomRules ? `custom-${sportId}` : presetId,
         rulesConfig: rules,
         format,
         tablesCount,
@@ -178,8 +202,8 @@ export function CreateChampionshipWizard({
                   className="font-editorial text-xl font-bold text-[#F4EFE6] truncate mt-0.5"
                 >
                   {step === 1 && 'Modalidade e Identidade'}
-                  {step === 2 && 'Regras Esportivas (ITTF / Custom)'}
-                  {step === 3 && 'Formato e Estrutura de Mesas'}
+                  {step === 2 && `Regras · ${selectedSport.name}`}
+                  {step === 3 && `Formato e ${selectedSport.ui.venueUnitPlural}`}
                   {step === 4 && 'Links Independentes Prontos'}
                 </h2>
               </div>
@@ -257,12 +281,7 @@ export function CreateChampionshipWizard({
                             key={sport.id}
                             type="button"
                             disabled={sport.comingSoon}
-                            onClick={() => {
-                              if (!sport.comingSoon) {
-                                soundEngine.playClick();
-                                setSportId(sport.id);
-                              }
-                            }}
+                            onClick={() => handleSelectSport(sport.id)}
                             className={`text-left p-4 rounded-xl border transition-all min-w-0 ${
                               selected
                                 ? 'bg-[#1F1D22] border-[#FF4D2A]'
@@ -276,11 +295,15 @@ export function CreateChampionshipWizard({
                                 {sport.name}
                               </span>
                               <span
-                                className={`text-[11px] font-medium whitespace-nowrap shrink-0 ${
-                                  sport.comingSoon ? 'text-[#8E8985]' : 'text-[#FF4D2A]'
+                                className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                                  sport.comingSoon
+                                    ? 'text-[#8E8985]'
+                                    : selected
+                                      ? 'text-[#FF4D2A]'
+                                      : 'text-[#D9A773]'
                                 }`}
                               >
-                                {sport.comingSoon ? 'Módulo futuro' : 'Ativo'}
+                                {sport.comingSoon ? 'Em Breve' : selected ? 'Selecionado' : 'Ativo'}
                               </span>
                             </div>
                             <p className="text-xs text-[#8E8985] mt-1.5 line-clamp-2 break-words">
@@ -297,7 +320,7 @@ export function CreateChampionshipWizard({
               {step === 2 && (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {tableTennis.rulePresets.map((preset) => {
+                    {selectedSport.rulePresets.map((preset) => {
                       const active = !showCustomRules && presetId === preset.id;
                       return (
                         <button
@@ -353,20 +376,28 @@ export function CreateChampionshipWizard({
                     {showCustomRules && (
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-[#0D0D0F] border border-[#2A282D] rounded-xl p-4">
                         <label className="space-y-1.5">
-                          <span className="text-xs text-[#8E8985] block">Pontos por set</span>
+                          <span className="text-xs text-[#8E8985] block">
+                            {sportId === 'billiards'
+                              ? 'Pts/Frame (1 = direto)'
+                              : sportId === 'ea-fc'
+                                ? 'Teto gols (99 = livre)'
+                                : 'Pontos por set'}
+                          </span>
                           <input
                             type="number"
                             min={BLUEPRINT_LIMITS.POINTS_MIN}
                             max={BLUEPRINT_LIMITS.POINTS_MAX}
                             value={rules.pointsPerSet}
                             onChange={(e) =>
-                              setRules((r) => ({ ...r, pointsPerSet: Number(e.target.value) || 11 }))
+                              setRules((r) => ({ ...r, pointsPerSet: Number(e.target.value) || 1 }))
                             }
                             className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
                           />
                         </label>
                         <label className="space-y-1.5">
-                          <span className="text-xs text-[#8E8985] block">Melhor de (sets)</span>
+                          <span className="text-xs text-[#8E8985] block">
+                            Melhor de ({selectedSport.ui.periodPlural.toLowerCase()})
+                          </span>
                           <select
                             value={rules.bestOfSets}
                             onChange={(e) =>
@@ -381,64 +412,75 @@ export function CreateChampionshipWizard({
                             ))}
                           </select>
                         </label>
-                        <label className="space-y-1.5">
-                          <span className="text-xs text-[#8E8985] block">Troca de saque</span>
-                          <input
-                            type="number"
-                            min={BLUEPRINT_LIMITS.SERVES_MIN}
-                            max={BLUEPRINT_LIMITS.SERVES_MAX}
-                            value={rules.servesPerTurn}
-                            onChange={(e) =>
-                              setRules((r) => ({ ...r, servesPerTurn: Number(e.target.value) || 2 }))
-                            }
-                            className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
-                          />
-                        </label>
-                        <label className="space-y-1.5">
-                          <span className="text-xs text-[#8E8985] block">Saque no Vai a 2</span>
-                          <input
-                            type="number"
-                            min={BLUEPRINT_LIMITS.DEUCE_SERVES_MIN}
-                            max={BLUEPRINT_LIMITS.DEUCE_SERVES_MAX}
-                            value={rules.deuceServesPerTurn}
-                            onChange={(e) =>
-                              setRules((r) => ({
-                                ...r,
-                                deuceServesPerTurn: Number(e.target.value) || 1,
-                              }))
-                            }
-                            className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
-                          />
-                        </label>
-                        <label className="space-y-1.5">
-                          <span className="text-xs text-[#8E8985] block">Troca lado (set final)</span>
-                          <input
-                            type="number"
-                            min={BLUEPRINT_LIMITS.SWITCH_AT_MIN}
-                            max={BLUEPRINT_LIMITS.SWITCH_AT_MAX}
-                            value={rules.switchSidesOnDecidingSetAt}
-                            onChange={(e) =>
-                              setRules((r) => ({
-                                ...r,
-                                switchSidesOnDecidingSetAt: Number(e.target.value) || 0,
-                              }))
-                            }
-                            className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
-                          />
-                        </label>
-                        <div className="flex items-end">
-                          <button
-                            type="button"
-                            onClick={() => setRules((r) => ({ ...r, winByTwo: !r.winByTwo }))}
-                            className={`w-full min-h-[42px] px-3 rounded-lg border text-xs font-semibold transition-colors ${
-                              rules.winByTwo
-                                ? 'bg-[#FF4D2A]/15 border-[#FF4D2A] text-[#FF4D2A]'
-                                : 'bg-[#171619] border-[#2A282D] text-[#8E8985]'
-                            }`}
-                          >
-                            Vai a 2: {rules.winByTwo ? 'Sim' : 'Não'}
-                          </button>
-                        </div>
+                        {sportId === 'table-tennis' && (
+                          <>
+                            <label className="space-y-1.5">
+                              <span className="text-xs text-[#8E8985] block">Troca de saque</span>
+                              <input
+                                type="number"
+                                min={BLUEPRINT_LIMITS.SERVES_MIN}
+                                max={BLUEPRINT_LIMITS.SERVES_MAX}
+                                value={rules.servesPerTurn}
+                                onChange={(e) =>
+                                  setRules((r) => ({
+                                    ...r,
+                                    servesPerTurn: Number(e.target.value) || 2,
+                                  }))
+                                }
+                                className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                              />
+                            </label>
+                            <label className="space-y-1.5">
+                              <span className="text-xs text-[#8E8985] block">Saque no Vai a 2</span>
+                              <input
+                                type="number"
+                                min={BLUEPRINT_LIMITS.DEUCE_SERVES_MIN}
+                                max={BLUEPRINT_LIMITS.DEUCE_SERVES_MAX}
+                                value={rules.deuceServesPerTurn}
+                                onChange={(e) =>
+                                  setRules((r) => ({
+                                    ...r,
+                                    deuceServesPerTurn: Number(e.target.value) || 1,
+                                  }))
+                                }
+                                className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                              />
+                            </label>
+                            <label className="space-y-1.5">
+                              <span className="text-xs text-[#8E8985] block">
+                                Troca lado (set final)
+                              </span>
+                              <input
+                                type="number"
+                                min={BLUEPRINT_LIMITS.SWITCH_AT_MIN}
+                                max={BLUEPRINT_LIMITS.SWITCH_AT_MAX}
+                                value={rules.switchSidesOnDecidingSetAt}
+                                onChange={(e) =>
+                                  setRules((r) => ({
+                                    ...r,
+                                    switchSidesOnDecidingSetAt: Number(e.target.value) || 0,
+                                  }))
+                                }
+                                className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                              />
+                            </label>
+                          </>
+                        )}
+                        {sportId !== 'ea-fc' && (
+                          <div className="flex items-end">
+                            <button
+                              type="button"
+                              onClick={() => setRules((r) => ({ ...r, winByTwo: !r.winByTwo }))}
+                              className={`w-full min-h-[42px] px-3 rounded-lg border text-xs font-semibold transition-colors ${
+                                rules.winByTwo
+                                  ? 'bg-[#FF4D2A]/15 border-[#FF4D2A] text-[#FF4D2A]'
+                                  : 'bg-[#171619] border-[#2A282D] text-[#8E8985]'
+                              }`}
+                            >
+                              Vai a 2: {rules.winByTwo ? 'Sim' : 'Não'}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -492,8 +534,12 @@ export function CreateChampionshipWizard({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#F4EFE6]">Mesas Simultâneas</p>
-                        <p className="text-xs text-[#8E8985]">De 1 até 32 mesas</p>
+                        <p className="text-sm font-semibold text-[#F4EFE6]">
+                          {selectedSport.ui.venueUnitPlural} Simultâneos
+                        </p>
+                        <p className="text-xs text-[#8E8985]">
+                          De 1 até 32 {selectedSport.ui.venueUnitPlural.toLowerCase()}
+                        </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -539,13 +585,20 @@ export function CreateChampionshipWizard({
 
                   {/* Summary Strip */}
                   <div className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs text-[#8E8985] flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="text-[#F4EFE6] font-semibold truncate max-w-full">{name || 'Novo Torneio'}</span>
+                    <span className="text-[#F4EFE6] font-semibold truncate max-w-full">
+                      {name || 'Novo Torneio'}
+                    </span>
                     <span aria-hidden="true">·</span>
-                    <span className="score-tabular">MD{rules.bestOfSets} de {rules.pointsPerSet} pts</span>
+                    <span className="text-[#D9A773] font-semibold">{selectedSport.name}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{rules.winByTwo ? 'Vai a 2' : 'Ponto seco'}</span>
+                    <span className="score-tabular">{getRulesSummaryLabel(sportId, rules)}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="score-tabular">{tablesCount} {tablesCount === 1 ? 'mesa' : 'mesas'}</span>
+                    <span className="score-tabular">
+                      {tablesCount}{' '}
+                      {tablesCount === 1
+                        ? selectedSport.ui.venueUnitLabel.toLowerCase()
+                        : selectedSport.ui.venueUnitPlural.toLowerCase()}
+                    </span>
                   </div>
                 </div>
               )}

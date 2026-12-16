@@ -201,3 +201,46 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Clean PDF / Print export exclusively for #arena-print-poster */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #0D0D0F !important;
+    color: #F4EFE6 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .arena-grain::before {
+    display: none !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #arena-print-poster,
+  #arena-print-poster * {
+    visibility: visible !important;
+  }
+
+  #arena-print-poster {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border-radius: 16px !important;
+    background: #0D0D0F !important;
+    color: #F4EFE6 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+

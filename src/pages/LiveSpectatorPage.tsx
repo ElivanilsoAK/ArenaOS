@@ -23,6 +23,8 @@ import { postDemoSync, subscribeDemoSync } from '../lib/demoSync';
 import { analyzeMatchState, applyPointScored } from '../lib/rulesEngine';
 import { getAchievementById } from '../lib/achievementsCatalog';
 import {
+  getRulesSummaryLabel,
+  getSportPreset,
   QA_DEMO_SLUG,
   QA_STRESS_CHAMPIONSHIP,
   QA_STRESS_MATCHES,
@@ -97,6 +99,17 @@ export function LiveSpectatorPage() {
           );
         } else if (msg.type === 'CHAMPIONSHIP_STATUS_UPDATED') {
           setChampionship((prev) => (prev ? { ...prev, status: msg.status } : prev));
+        } else if (msg.type === 'SPORT_PRESET_UPDATED') {
+          setChampionship((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  sportId: msg.sportId,
+                  presetId: msg.presetId,
+                  rulesConfig: msg.rulesConfig,
+                }
+              : prev
+          );
         }
       });
 
@@ -125,13 +138,48 @@ export function LiveSpectatorPage() {
     return unsub;
   }, [slug, isDemo, setConnectionStatus, pushToast]);
 
-  // 2. Real-time Players & Matches Listeners (Firestore Client SDK or Demo QA Store)
+  // 2. Real-time Players & Matches Listeners + Anti-Replay Initial Achievement Snapshot (S4-T01)
+  const knownAchievementsRef = useRef<Set<string>>(new Set());
+  const seededChampIdRef = useRef<string | null>(null);
   const championshipId = championship?.id;
+
   useEffect(() => {
     if (!championshipId) return;
+    knownAchievementsRef.current = new Set();
+    seededChampIdRef.current = null;
+
     const unsubPlayers = subscribeToPlayers(
       championshipId,
-      (items) => setPlayers(items),
+      (items) => {
+        if (seededChampIdRef.current !== championshipId) {
+          // Capture initial snapshot on first load so refresh never replays old unlocks
+          items.forEach((p) => {
+            p.unlockedAchievements.forEach((u) => {
+              knownAchievementsRef.current.add(`${p.id}:${u.achievementId}`);
+            });
+          });
+          seededChampIdRef.current = championshipId;
+        } else {
+          for (const p of items) {
+            for (const u of p.unlockedAchievements) {
+              const key = `${p.id}:${u.achievementId}`;
+              if (knownAchievementsRef.current.has(key)) continue;
+              knownAchievementsRef.current.add(key);
+
+              const def = getAchievementById(u.achievementId);
+              if (def) {
+                soundEngine.playVictoryChord();
+                setUnlockEvent({
+                  id: `${Date.now()}-${key}`,
+                  achievement: def,
+                  playerName: p.name,
+                });
+              }
+            }
+          }
+        }
+        setPlayers(items);
+      },
       () => {}
     );
     const unsubMatches = subscribeToMatches(
@@ -196,7 +244,7 @@ export function LiveSpectatorPage() {
   // Determine Match Point status for Smart Auto-Cycle Pause & Audio
   const stageAnalysis = useMemo(() => {
     if (!stageMatch || !championship) return null;
-    return analyzeMatchState(stageMatch, championship.rulesConfig);
+    return analyzeMatchState(stageMatch, championship.rulesConfig, championship.sportId);
   }, [stageMatch, championship]);
 
   const isMatchPointActive = Boolean(
@@ -277,41 +325,10 @@ export function LiveSpectatorPage() {
     }
   }, [stageMatch, stageAnalysis]);
 
-  // 5. Real-time Achievement Unlock Listener for Stage Athletes
-  const knownAchievementsRef = useRef<Set<string>>(new Set());
-  const achSeededRef = useRef(false);
-
-  useEffect(() => {
-    if (players.length === 0) return;
-
-    if (!achSeededRef.current) {
-      players.forEach((p) => {
-        p.unlockedAchievements.forEach((u) => {
-          knownAchievementsRef.current.add(`${p.id}:${u.achievementId}`);
-        });
-      });
-      achSeededRef.current = true;
-      return;
-    }
-
-    for (const p of players) {
-      for (const u of p.unlockedAchievements) {
-        const key = `${p.id}:${u.achievementId}`;
-        if (knownAchievementsRef.current.has(key)) continue;
-        knownAchievementsRef.current.add(key);
-
-        const def = getAchievementById(u.achievementId);
-        if (def) {
-          soundEngine.playVictoryChord();
-          setUnlockEvent({
-            id: `${Date.now()}-${key}`,
-            achievement: def,
-            playerName: p.name,
-          });
-        }
-      }
-    }
-  }, [players]);
+  const activeSport = useMemo(
+    () => getSportPreset(championship?.sportId || 'table-tennis'),
+    [championship?.sportId]
+  );
 
   // 6. Follow Athlete Manager (max 3 persisted + Web Notifications + z-[60] Alert Banner)
   const { followedIds, toggleFollow, activeAlert, dismissAlert } = useFollowAthletes({
@@ -580,9 +597,14 @@ export function LiveSpectatorPage() {
                   <span aria-hidden="true" className="text-[#5A5552]">
                     ·
                   </span>
+                  <span className="score-tabular text-[#D9A773] font-medium">
+                    {activeSport.name}
+                  </span>
+                  <span aria-hidden="true" className="text-[#5A5552]">
+                    ·
+                  </span>
                   <span className="score-tabular text-[#8E8985]">
-                    MD{championship.rulesConfig.bestOfSets} · {championship.rulesConfig.pointsPerSet}{' '}
-                    pts
+                    {getRulesSummaryLabel(championship.sportId, championship.rulesConfig)}
                   </span>
                   {followedIds.length > 0 && (
                     <>
@@ -707,8 +729,8 @@ export function LiveSpectatorPage() {
                           <th className="py-3 px-2 text-right">J</th>
                           <th className="py-3 px-2 text-right">V</th>
                           <th className="py-3 px-2 text-right">D</th>
-                          <th className="py-3 px-2 text-right">Sets +/-</th>
-                          <th className="py-3 px-2 text-right">Pts +/-</th>
+                          <th className="py-3 px-2 text-right">{activeSport.ui.periodPlural} +/-</th>
+                          <th className="py-3 px-2 text-right">{activeSport.ui.unitLabel} +/-</th>
                           <th className="py-3 pl-2 pr-5 text-right text-[#D9A773]">WR%</th>
                         </tr>
                       </thead>
@@ -831,6 +853,7 @@ export function LiveSpectatorPage() {
                   </div>
                   <AchievementsGallery
                     players={players}
+                    sportId={championship.sportId}
                     onSelectPlayer={(pl) => setSelectedPlayer(pl)}
                   />
                 </section>

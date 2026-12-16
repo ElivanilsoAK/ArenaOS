@@ -9,7 +9,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { analyzeMatchState } from '../../lib/rulesEngine';
-import { ARENA_ASSETS } from '../../data/sportPresets';
+import { ARENA_ASSETS, getSportPreset } from '../../data/sportPresets';
 import { soundEngine } from '../../lib/soundEngine';
 import type { Championship } from '../../types/arena';
 import type { Match } from '../../types/match';
@@ -44,10 +44,13 @@ export function BroadcastMainStage({
   onReplayVs,
   onSelectPlayer,
 }: BroadcastMainStageProps) {
+  const sport = useMemo(() => getSportPreset(championship.sportId), [championship.sportId]);
+  const ui = sport.ui;
+
   const analysis = useMemo(() => {
     if (!match) return null;
-    return analyzeMatchState(match, championship.rulesConfig);
-  }, [match, championship.rulesConfig]);
+    return analyzeMatchState(match, championship.rulesConfig, championship.sportId);
+  }, [match, championship.rulesConfig, championship.sportId]);
 
   if (!match || !analysis) {
     return (
@@ -86,11 +89,11 @@ export function BroadcastMainStage({
       const p = analysis.setPointFor === 'A' ? playerA : playerB;
       return {
         tone: 'vermilion' as const,
-        badge: `SET POINT · ${p?.name.split(' ')[0] || analysis.setPointFor}`,
+        badge: `${ui.periodLabel} POINT · ${p?.name.split(' ')[0] || analysis.setPointFor}`,
         borderClass: 'border-[#FF4D2A] shadow-[0_0_32px_rgba(255,77,42,0.18)]',
       };
     }
-    if (match.sideSwapPending) {
+    if (ui.supportsSideSwap && match.sideSwapPending) {
       return {
         tone: 'bronze' as const,
         badge: 'TROCA DE LADO DA MESA',
@@ -106,10 +109,19 @@ export function BroadcastMainStage({
     }
     return {
       tone: 'neutral' as const,
-      badge: isLive ? 'AO VIVO · TEMPO REAL' : 'AQUECIMENTO NA MESA',
+      badge: isLive ? 'AO VIVO · TEMPO REAL' : 'PRÉ-JOGO NA ARENA',
       borderClass: 'border-[#2A282D]',
     };
-  }, [analysis, isFinished, isLive, match.sideSwapPending, playerA, playerB]);
+  }, [
+    analysis,
+    isFinished,
+    isLive,
+    match.sideSwapPending,
+    playerA,
+    playerB,
+    ui.periodLabel,
+    ui.supportsSideSwap,
+  ]);
 
   const momentumPlayer =
     match.momentumStreak.player === 'A'
@@ -135,8 +147,8 @@ export function BroadcastMainStage({
         {/* Broadcast Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A282D]/80 pb-4">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="score-tabular px-2.5 py-1 rounded-lg bg-[#FF4D2A] text-[#0D0D0F] text-[11px] font-extrabold shrink-0">
-              MESA {String(match.tableNumber).padStart(2, '0')}
+            <span className="score-tabular px-2.5 py-1 rounded-lg bg-[#FF4D2A] text-[#0D0D0F] text-[11px] font-extrabold uppercase shrink-0">
+              {ui.venueUnitLabel} {String(match.tableNumber).padStart(2, '0')}
             </span>
             <span className="font-editorial text-xs sm:text-sm font-bold text-[#F4EFE6] truncate">
               {match.roundLabel}
@@ -145,7 +157,9 @@ export function BroadcastMainStage({
               ·
             </span>
             <span className="score-tabular text-[11px] font-semibold text-[#D9A773] uppercase shrink-0">
-              MELHOR DE {championship.rulesConfig.bestOfSets} SETS
+              {analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1
+                ? `${sport.name} · PLACAR DE GOLS`
+                : `MELHOR DE ${championship.rulesConfig.bestOfSets} ${ui.periodPlural}`}
             </span>
           </div>
 
@@ -212,7 +226,7 @@ export function BroadcastMainStage({
               }
             }}
             className={`text-left flex items-center gap-3.5 sm:gap-4 min-w-0 bg-[#171619]/90 backdrop-blur-md border rounded-2xl p-3.5 sm:p-5 transition-colors hover:border-[#FF4D2A] ${
-              isLive && match.currentServer === 'A'
+              isLive && ui.hasServeIndicator && match.currentServer === 'A'
                 ? 'border-[#FF4D2A]/70'
                 : 'border-[#2A282D]'
             }`}
@@ -234,17 +248,19 @@ export function BroadcastMainStage({
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2 min-w-0">
-                {isLive && match.currentServer === 'A' && (
+                {isLive && ui.hasServeIndicator && match.currentServer === 'A' && (
                   <motion.span
                     layoutId="live-serve-ball"
                     transition={{ type: 'spring', stiffness: 420, damping: 28 }}
                     className="w-2.5 h-2.5 rounded-full bg-[#FF4D2A] shadow-[0_0_12px_#FF4D2A] shrink-0"
-                    title="Atleta no saque"
+                    title={ui.serveActiveLabel}
                   />
                 )}
                 <span className="score-tabular text-[11px] font-bold text-[#FF4D2A] truncate">
                   {playerA ? `SEED #${String(playerA.seed).padStart(2, '0')}` : 'ATLETA A'}
-                  {isLive && match.currentServer === 'A' ? ' · NO SAQUE' : ''}
+                  {isLive && ui.hasServeIndicator && match.currentServer === 'A'
+                    ? ` · ${ui.serveActiveLabel}`
+                    : ''}
                 </span>
               </div>
 
@@ -257,12 +273,16 @@ export function BroadcastMainStage({
               </p>
             </div>
 
-            <div className="shrink-0 text-center px-2.5 py-1.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D]">
-              <p className="text-[9px] uppercase tracking-wider text-[#8E8985]">Sets</p>
-              <p className="score-tabular text-xl sm:text-2xl font-extrabold text-[#FF4D2A] leading-tight">
-                {match.setsWonA}
-              </p>
-            </div>
+            {!(analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1) && (
+              <div className="shrink-0 text-center px-2.5 py-1.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D]">
+                <p className="text-[9px] uppercase tracking-wider text-[#8E8985]">
+                  {ui.periodPlural}
+                </p>
+                <p className="score-tabular text-xl sm:text-2xl font-extrabold text-[#FF4D2A] leading-tight">
+                  {match.setsWonA}
+                </p>
+              </div>
+            )}
           </button>
 
           {/* Giant Center Tabular Score (Zero Wrap even at 24 × 22 on 360px) */}
@@ -271,7 +291,7 @@ export function BroadcastMainStage({
               <div className="min-w-[68px] sm:min-w-[100px] text-center overflow-hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
-                    key={`live-a-${match.currentSetScoreA}`}
+                    key={`live-a-${analysis.isDirectPeriodMode ? match.setsWonA : match.currentSetScoreA}`}
                     initial={{ y: -22, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     exit={{ y: 22, opacity: 0 }}
@@ -279,7 +299,7 @@ export function BroadcastMainStage({
                     className="inline-block score-tabular font-extrabold text-[#FF4D2A] leading-none"
                     style={{ fontSize: 'clamp(3.25rem, 10vw, 7rem)' }}
                   >
-                    {match.currentSetScoreA}
+                    {analysis.isDirectPeriodMode ? match.setsWonA : match.currentSetScoreA}
                   </motion.span>
                 </AnimatePresence>
               </div>
@@ -291,7 +311,7 @@ export function BroadcastMainStage({
               <div className="min-w-[68px] sm:min-w-[100px] text-center overflow-hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
-                    key={`live-b-${match.currentSetScoreB}`}
+                    key={`live-b-${analysis.isDirectPeriodMode ? match.setsWonB : match.currentSetScoreB}`}
                     initial={{ y: -22, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     exit={{ y: 22, opacity: 0 }}
@@ -299,7 +319,7 @@ export function BroadcastMainStage({
                     className="inline-block score-tabular font-extrabold text-[#F4EFE6] leading-none"
                     style={{ fontSize: 'clamp(3.25rem, 10vw, 7rem)' }}
                   >
-                    {match.currentSetScoreB}
+                    {analysis.isDirectPeriodMode ? match.setsWonB : match.currentSetScoreB}
                   </motion.span>
                 </AnimatePresence>
               </div>
@@ -307,7 +327,11 @@ export function BroadcastMainStage({
 
             <div className="mt-2.5 flex items-center gap-2 text-xs score-tabular">
               <span className="text-[#8E8985]">
-                SET {Math.min(analysis.currentSetNumber, championship.rulesConfig.bestOfSets)}
+                {analysis.isDirectPeriodMode
+                  ? `${ui.periodPlural} · MD${championship.rulesConfig.bestOfSets}`
+                  : analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1
+                    ? 'PLACAR OFICIAL · GOLS'
+                    : `${ui.periodLabel} ${Math.min(analysis.currentSetNumber, championship.rulesConfig.bestOfSets)}`}
               </span>
               {analysis.isDecidingSet && (
                 <span className="px-2 py-0.5 rounded-md bg-[#E11D48]/20 border border-[#E11D48]/50 text-[#E11D48] text-[10px] font-bold uppercase">
@@ -328,7 +352,7 @@ export function BroadcastMainStage({
               }
             }}
             className={`text-left lg:text-right flex items-center lg:flex-row-reverse gap-3.5 sm:gap-4 min-w-0 bg-[#171619]/90 backdrop-blur-md border rounded-2xl p-3.5 sm:p-5 transition-colors hover:border-[#D9A773] ${
-              isLive && match.currentServer === 'B'
+              isLive && ui.hasServeIndicator && match.currentServer === 'B'
                 ? 'border-[#FF4D2A]/70'
                 : 'border-[#2A282D]'
             }`}
@@ -350,17 +374,19 @@ export function BroadcastMainStage({
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center lg:justify-end gap-2 min-w-0">
-                {isLive && match.currentServer === 'B' && (
+                {isLive && ui.hasServeIndicator && match.currentServer === 'B' && (
                   <motion.span
                     layoutId="live-serve-ball"
                     transition={{ type: 'spring', stiffness: 420, damping: 28 }}
                     className="w-2.5 h-2.5 rounded-full bg-[#FF4D2A] shadow-[0_0_12px_#FF4D2A] shrink-0"
-                    title="Atleta no saque"
+                    title={ui.serveActiveLabel}
                   />
                 )}
                 <span className="score-tabular text-[11px] font-bold text-[#D9A773] truncate">
                   {playerB ? `SEED #${String(playerB.seed).padStart(2, '0')}` : 'ATLETA B'}
-                  {isLive && match.currentServer === 'B' ? ' · NO SAQUE' : ''}
+                  {isLive && ui.hasServeIndicator && match.currentServer === 'B'
+                    ? ` · ${ui.serveActiveLabel}`
+                    : ''}
                 </span>
               </div>
 
@@ -373,30 +399,39 @@ export function BroadcastMainStage({
               </p>
             </div>
 
-            <div className="shrink-0 text-center px-2.5 py-1.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D]">
-              <p className="text-[9px] uppercase tracking-wider text-[#8E8985]">Sets</p>
-              <p className="score-tabular text-xl sm:text-2xl font-extrabold text-[#D9A773] leading-tight">
-                {match.setsWonB}
-              </p>
-            </div>
+            {!(analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1) && (
+              <div className="shrink-0 text-center px-2.5 py-1.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D]">
+                <p className="text-[9px] uppercase tracking-wider text-[#8E8985]">
+                  {ui.periodPlural}
+                </p>
+                <p className="score-tabular text-xl sm:text-2xl font-extrabold text-[#D9A773] leading-tight">
+                  {match.setsWonB}
+                </p>
+              </div>
+            )}
           </button>
         </div>
 
-        {/* Momentum Bar + Closed Sets History Strip */}
+        {/* Momentum Bar + Closed Periods History Strip */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#2A282D]/70">
           <div className="flex items-center gap-2 overflow-x-auto pb-0.5 min-w-0">
             <span className="text-[11px] font-semibold text-[#8E8985] uppercase tracking-wider shrink-0">
               Parciais:
             </span>
             {match.setsHistory.length === 0 ? (
-              <span className="text-xs text-[#5A5552]">Primeiro set em andamento</span>
+              <span className="text-xs text-[#5A5552]">
+                {ui.periodLabel} 1 em andamento
+              </span>
             ) : (
               match.setsHistory.map((s) => (
                 <div
                   key={s.setNumber}
                   className="px-3 py-1.5 rounded-xl bg-[#0D0D0F]/90 border border-[#2A282D] score-tabular text-xs flex items-center gap-1.5 shrink-0"
                 >
-                  <span className="text-[#8E8985]">S{s.setNumber}</span>
+                  <span className="text-[#8E8985]">
+                    {ui.periodLabel[0]}
+                    {s.setNumber}
+                  </span>
                   <span className={s.winner === 'A' ? 'text-[#FF4D2A] font-bold' : 'text-[#F4EFE6]'}>
                     {s.scoreA}
                   </span>

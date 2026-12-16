@@ -11,16 +11,20 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { QA_STRESS_PLAYERS } from '../data/sportPresets';
+import { createEmptyPlayerStats } from '../types/player';
 import type {
   Championship,
   ChampionshipFormat,
   ChampionshipStatus,
   RulesConfig,
 } from '../types/arena';
+import type { Player } from '../types/player';
 
 // Blueprint maxLength / pattern synchronization
 export const BLUEPRINT_LIMITS = {
@@ -31,8 +35,8 @@ export const BLUEPRINT_LIMITS = {
   SLUG_REGEX: /^[a-z0-9-]+$/,
   TABLES_MIN: 1,
   TABLES_MAX: 32,
-  POINTS_MIN: 3,
-  POINTS_MAX: 50,
+  POINTS_MIN: 1,
+  POINTS_MAX: 150,
   SETS_MIN: 1,
   SETS_MAX: 9,
   SERVES_MIN: 1,
@@ -313,9 +317,143 @@ export async function updateFeaturedMatch(
   }
 }
 
+export async function updateChampionshipDetails(
+  championshipId: string,
+  details: { name: string; tablesCount: number }
+): Promise<void> {
+  const cleanName = details.name.trim().slice(0, BLUEPRINT_LIMITS.NAME_MAX);
+  if (cleanName.length < BLUEPRINT_LIMITS.NAME_MIN) {
+    throw new Error('O nome do campeonato precisa ter pelo menos 2 caracteres.');
+  }
+  const tablesCount = clampInt(
+    details.tablesCount,
+    BLUEPRINT_LIMITS.TABLES_MIN,
+    BLUEPRINT_LIMITS.TABLES_MAX
+  );
+
+  const path = `championships/${championshipId}`;
+  try {
+    await updateDoc(doc(db, 'championships', championshipId), {
+      name: cleanName,
+      tablesCount,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export interface DuplicateChampionshipInput {
+  source: Championship;
+  ownerId: string;
+  newName: string;
+  copyPlayers: boolean;
+}
+
+/**
+ * Clones an existing championship (rules, format, sport, tables) into a fresh 'draft' edition
+ * with a unique slug, optionally copying athletes (WebP photos & seeds) with zeroed stats.
+ */
+export async function duplicateChampionship(
+  input: DuplicateChampionshipInput
+): Promise<{ championship: Championship; copiedPlayersCount: number }> {
+  const created = await createChampionship({
+    ownerId: input.ownerId,
+    name: input.newName,
+    sportId: input.source.sportId,
+    presetId: input.source.presetId,
+    rulesConfig: input.source.rulesConfig,
+    format: input.source.format,
+    tablesCount: input.source.tablesCount,
+    isPublic: input.source.isPublic,
+  });
+
+  let copiedPlayersCount = 0;
+
+  if (input.copyPlayers) {
+    let sourcePlayers: Player[] = [];
+    if (input.source.isDemo) {
+      sourcePlayers = QA_STRESS_PLAYERS;
+    } else {
+      const snap = await getDocs(
+        query(collection(db, 'championships', input.source.id, 'players'), limit(256))
+      );
+      sourcePlayers = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<Player, 'id'>),
+      }));
+    }
+
+    sourcePlayers.sort((a, b) => a.seed - b.seed);
+
+    const path = `championships/${created.id}/players`;
+    try {
+      for (let i = 0; i < sourcePlayers.length; i += 200) {
+        const chunk = sourcePlayers.slice(i, i + 200);
+        const batch = writeBatch(db);
+        chunk.forEach((p, idx) => {
+          const newId = `p-${Date.now().toString(36)}-${(i + idx).toString(36)}-${Math.random()
+            .toString(36)
+            .slice(2, 6)}`;
+          const ref = doc(db, 'championships', created.id, 'players', newId);
+          batch.set(ref, {
+            ownerId: input.ownerId,
+            name: p.name.trim().slice(0, 120),
+            nickname: (p.nickname || '').trim().slice(0, 60),
+            clubOrTeam: (p.clubOrTeam || '').trim().slice(0, 80),
+            seed: Math.max(1, Math.min(256, Math.round(p.seed || i + idx + 1))),
+            photoDataUrl: (p.photoDataUrl || '').slice(0, 60000),
+            monogramStyle: p.monogramStyle || 'vermilion',
+            stats: createEmptyPlayerStats(),
+            unlockedAchievements: [],
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        });
+        await batch.commit();
+      }
+      copiedPlayersCount = sourcePlayers.length;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  }
+
+  return { championship: created, copiedPlayersCount };
+}
+
 export async function deleteChampionship(championshipId: string): Promise<void> {
   const path = `championships/${championshipId}`;
   try {
+    await deleteDoc(doc(db, 'championships', championshipId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * Deletes players and matches subcollections in safe 200-doc batches BEFORE deleting
+ * the parent championship document (ensuring ownsChampionship(championshipId) passes).
+ */
+export async function deleteChampionshipWithSubcollections(
+  championshipId: string
+): Promise<void> {
+  const path = `championships/${championshipId}`;
+  try {
+    const subcollections = ['matches', 'players'] as const;
+    for (const sub of subcollections) {
+      const snap = await getDocs(
+        query(collection(db, 'championships', championshipId, sub), limit(500))
+      );
+      if (!snap.empty) {
+        const docs = snap.docs;
+        for (let i = 0; i < docs.length; i += 200) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + 200).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+      }
+    }
+
     await deleteDoc(doc(db, 'championships', championshipId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);

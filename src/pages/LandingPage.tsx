@@ -104,7 +104,7 @@ export function LandingPage() {
             >
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#D9A773]">
-                  <span>Tênis de Mesa ITTF</span>
+                  <span>Tênis de Mesa · Sinuca · EA FC</span>
                   <span aria-hidden="true" className="text-[#5A5552]">
                     ·
                   </span>
@@ -193,6 +193,7 @@ export function LandingPage() {
                 alt="Mesa preta fosca de tênis de mesa iluminada na arena ARENA OS"
                 fallbackTitle="Arena Table Tennis Stage"
                 className="absolute inset-0 w-full h-full object-cover"
+                priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F] via-[#0D0D0F]/45 to-transparent" />
 
@@ -282,9 +283,9 @@ export function LandingPage() {
                   Motor Multi-Modalidades
                 </h3>
                 <p className="text-sm text-[#8E8985] leading-relaxed">
-                  Estreia com regras completas ITTF de Tênis de Mesa, desacoplado em{' '}
-                  <span className="score-tabular text-[#F4EFE6]">sportPresets</span> para expansão
-                  modular.
+                  Regras completas ativas para Tênis de Mesa ITTF, Sinuca por Frames e EA FC/FIFA
+                  em Gols, desacopladas em{' '}
+                  <span className="score-tabular text-[#F4EFE6]">sportPresets</span>.
                 </p>
               </article>
             </div>

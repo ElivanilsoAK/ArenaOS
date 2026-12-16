@@ -17,12 +17,14 @@ import {
 } from 'lucide-react';
 import {
   analyzeMatchState,
+  applyCloseManualPeriod,
   applyPointDecrement,
   applyPointScored,
   applyUndoLastEvent,
   computeCurrentServer,
   evaluateMatchAchievements,
 } from '../../lib/rulesEngine';
+import { getSportPreset } from '../../data/sportPresets';
 import { finalizeMatchAndAdvance, updateMatchState } from '../../lib/matchService';
 import { grantAchievementToPlayer } from '../../lib/playerService';
 import { getAchievementById } from '../../lib/achievementsCatalog';
@@ -73,7 +75,12 @@ export function UmpireConsole({
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const [finishModalDismissedFor, setFinishModalDismissedFor] = useState<string | null>(null);
+  const [manualCloseOpen, setManualCloseOpen] = useState(false);
+  const [penaltyWinner, setPenaltyWinner] = useState<MatchSide>('A');
   const [finalizing, setFinalizing] = useState(false);
+
+  const sport = useMemo(() => getSportPreset(championship.sportId), [championship.sportId]);
+  const ui = sport.ui;
 
   const playerMap = useMemo(
     () => new Map(players.map((p) => [p.id, p])),
@@ -148,14 +155,15 @@ export function UmpireConsole({
 
   const analysis = useMemo(() => {
     if (!activeMatch) return null;
-    return analyzeMatchState(activeMatch, championship.rulesConfig);
-  }, [activeMatch, championship.rulesConfig]);
+    return analyzeMatchState(activeMatch, championship.rulesConfig, championship.sportId);
+  }, [activeMatch, championship.rulesConfig, championship.sportId]);
 
   // Reset dismiss tracker whenever match switches or drops out of ready-to-finish
   useEffect(() => {
     if (!activeMatch || !analysis?.matchReadyToFinish) {
       setFinishModalDismissedFor(null);
     }
+    setManualCloseOpen(false);
   }, [activeMatch?.id, analysis?.matchReadyToFinish]);
 
   if (!activeMatch || !analysis) {
@@ -268,20 +276,54 @@ export function UmpireConsole({
   const handleDecrementPoint = async (side: MatchSide) => {
     if (isFinished) return;
     soundEngine.playClick();
-    const updated = applyPointDecrement(activeMatch, side, championship.rulesConfig);
+    const updated = applyPointDecrement(
+      activeMatch,
+      side,
+      championship.rulesConfig,
+      championship.sportId
+    );
     if (updated === activeMatch) return;
 
     try {
       await updateMatchState(championship.id, activeMatch.id, {
         currentSetScoreA: updated.currentSetScoreA,
         currentSetScoreB: updated.currentSetScoreB,
+        setsWonA: updated.setsWonA,
+        setsWonB: updated.setsWonB,
+        setsHistory: updated.setsHistory,
         currentServer: updated.currentServer,
         momentumStreak: updated.momentumStreak,
         eventLog: updated.eventLog,
       });
     } catch (err) {
       pushToast(
-        'Erro ao corrigir ponto',
+        'Erro ao corrigir placar',
+        err instanceof Error ? err.message : 'Tente novamente.',
+        'critical'
+      );
+    }
+  };
+
+  const handleCloseManualPeriod = async (winnerOverride?: MatchSide) => {
+    if (isFinished || !analysis.isManualPeriodMode) return;
+    const closed = applyCloseManualPeriod(activeMatch, championship.rulesConfig, winnerOverride);
+    if (!closed.nextMatch || closed.nextMatch === activeMatch) return;
+
+    soundEngine.playVictoryChord();
+    setManualCloseOpen(false);
+    try {
+      await updateMatchState(championship.id, activeMatch.id, {
+        status: closed.nextMatch.status,
+        setsHistory: closed.nextMatch.setsHistory,
+        currentSetScoreA: closed.nextMatch.currentSetScoreA,
+        currentSetScoreB: closed.nextMatch.currentSetScoreB,
+        setsWonA: closed.nextMatch.setsWonA,
+        setsWonB: closed.nextMatch.setsWonB,
+        eventLog: closed.nextMatch.eventLog,
+      });
+    } catch (err) {
+      pushToast(
+        'Erro ao encerrar partida',
         err instanceof Error ? err.message : 'Tente novamente.',
         'critical'
       );
@@ -345,7 +387,8 @@ export function UmpireConsole({
       1,
       activeMatch.currentSetScoreA,
       activeMatch.currentSetScoreB,
-      championship.rulesConfig
+      championship.rulesConfig,
+      championship.sportId
     );
     try {
       await updateMatchState(championship.id, activeMatch.id, {
@@ -421,9 +464,9 @@ export function UmpireConsole({
     {
       side: 'A',
       player: playerA,
-      score: activeMatch.currentSetScoreA,
+      score: analysis.isDirectPeriodMode ? activeMatch.setsWonA : activeMatch.currentSetScoreA,
       setsWon: activeMatch.setsWonA,
-      isServing: activeMatch.currentServer === 'A',
+      isServing: ui.hasServeIndicator && activeMatch.currentServer === 'A',
       streak: activeMatch.momentumStreak.player === 'A' ? activeMatch.momentumStreak.count : 0,
       accentColor: '#FF4D2A',
       buttonBg: '#FF4D2A',
@@ -431,15 +474,16 @@ export function UmpireConsole({
     {
       side: 'B',
       player: playerB,
-      score: activeMatch.currentSetScoreB,
+      score: analysis.isDirectPeriodMode ? activeMatch.setsWonB : activeMatch.currentSetScoreB,
       setsWon: activeMatch.setsWonB,
-      isServing: activeMatch.currentServer === 'B',
+      isServing: ui.hasServeIndicator && activeMatch.currentServer === 'B',
       streak: activeMatch.momentumStreak.player === 'B' ? activeMatch.momentumStreak.count : 0,
       accentColor: '#D9A773',
       buttonBg: '#F4EFE6',
     },
   ];
-  const orderedPanels = activeMatch.sidesSwapped ? [panels[1], panels[0]] : panels;
+  const orderedPanels =
+    ui.supportsSideSwap && activeMatch.sidesSwapped ? [panels[1], panels[0]] : panels;
 
   const predictedAchievements = useMemo(() => {
     if (!analysis.matchReadyToFinish || !analysis.leadingWinnerSide) return [];
@@ -455,11 +499,12 @@ export function UmpireConsole({
       winnerPlayer: winPlayer,
       rules: championship.rulesConfig,
       isTournamentFinal: isFinal,
+      sportId: championship.sportId,
     });
     return ids
       .map((id) => getAchievementById(id))
       .filter((def): def is AchievementDefinition => Boolean(def));
-  }, [activeMatch, analysis, championship.rulesConfig, playerA, playerB]);
+  }, [activeMatch, analysis, championship.rulesConfig, championship.sportId, playerA, playerB]);
 
   const criticalBanner = useMemo(() => {
     if (isFinished) {
@@ -491,7 +536,7 @@ export function UmpireConsole({
       const p = analysis.setPointFor === 'A' ? playerA : playerB;
       return {
         tone: 'vermilion' as const,
-        label: `SET POINT · SET ${analysis.currentSetNumber}`,
+        label: `${ui.periodLabel} POINT · ${ui.periodLabel} ${analysis.currentSetNumber}`,
         detail: p?.name || `Atleta ${analysis.setPointFor}`,
       };
     }
@@ -499,11 +544,11 @@ export function UmpireConsole({
       return {
         tone: 'bronze' as const,
         label: 'VAI A 2 · DEUCE (SAQUE ALTERNADO A CADA 1)',
-        detail: `Set ${analysis.currentSetNumber} · Diferença de 2 pontos obrigatória`,
+        detail: `${ui.periodLabel} ${analysis.currentSetNumber} · Diferença de 2 pontos obrigatória`,
       };
     }
     return null;
-  }, [activeMatch.winnerId, activeMatch.playerAId, analysis, isFinished, playerA, playerB]);
+  }, [activeMatch.winnerId, activeMatch.playerAId, analysis, isFinished, playerA, playerB, ui.periodLabel]);
 
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
@@ -573,7 +618,7 @@ export function UmpireConsole({
 
       {/* Animated Critical & Side-Swap Banners */}
       <AnimatePresence mode="popLayout">
-        {activeMatch.sideSwapPending && !isFinished && (
+        {ui.supportsSideSwap && activeMatch.sideSwapPending && !isFinished && (
           <motion.div
             key="side-swap-banner"
             initial={{ opacity: 0, y: -8 }}
@@ -655,15 +700,18 @@ export function UmpireConsole({
         )}
       </AnimatePresence>
 
-      {/* Match Header Strip: Round, Set Number & Rules */}
+      {/* Match Header Strip: Round, Period Number & Rules */}
       <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-[#8E8985]">
         <span className="truncate font-medium">
-          {activeMatch.roundLabel} · Set {Math.min(analysis.currentSetNumber, championship.rulesConfig.bestOfSets)} de{' '}
+          {activeMatch.roundLabel} · {sport.name} · {ui.periodLabel}{' '}
+          {Math.min(analysis.currentSetNumber, championship.rulesConfig.bestOfSets)} de{' '}
           {championship.rulesConfig.bestOfSets}
-          {analysis.isDecidingSet ? ' (Set Decisivo)' : ''}
+          {analysis.isDecidingSet ? ` (${ui.periodLabel} Decisivo)` : ''}
         </span>
         <span className="score-tabular text-[#D9A773] font-bold shrink-0">
-          SETS {activeMatch.setsWonA} — {activeMatch.setsWonB}
+          {analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1
+            ? `GOLS ${activeMatch.currentSetScoreA} — ${activeMatch.currentSetScoreB}`
+            : `${ui.periodPlural} ${activeMatch.setsWonA} — ${activeMatch.setsWonB}`}
         </span>
       </div>
 
@@ -678,32 +726,40 @@ export function UmpireConsole({
                 : 'border-[#2A282D]'
             }`}
           >
-            {/* Competitor Identity + Serve Indicator */}
+            {/* Competitor Identity + Serve/Break Indicator */}
             <div className="space-y-2.5 min-w-0">
               <div className="flex items-center justify-between gap-2 min-w-0">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider truncate ${
-                    panel.isServing && !isFinished ? 'text-[#FF4D2A]' : 'text-[#8E8985]'
-                  }`}
-                >
-                  {panel.isServing && !isFinished ? (
-                    <motion.span
-                      layoutId="active-serve-ball"
-                      className="w-2.5 h-2.5 rounded-full bg-[#FF4D2A] shadow-[0_0_10px_#FF4D2A] shrink-0"
-                    />
-                  ) : (
-                    <span className="w-2 h-2 rounded-full bg-[#2A282D] shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {panel.isServing && !isFinished ? 'NO SAQUE' : 'RECEBENDO'}
+                {ui.hasServeIndicator ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider truncate ${
+                      panel.isServing && !isFinished ? 'text-[#FF4D2A]' : 'text-[#8E8985]'
+                    }`}
+                  >
+                    {panel.isServing && !isFinished ? (
+                      <motion.span
+                        layoutId="active-serve-ball"
+                        className="w-2.5 h-2.5 rounded-full bg-[#FF4D2A] shadow-[0_0_10px_#FF4D2A] shrink-0"
+                      />
+                    ) : (
+                      <span className="w-2 h-2 rounded-full bg-[#2A282D] shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {panel.isServing && !isFinished ? ui.serveActiveLabel : ui.serveIdleLabel}
+                    </span>
                   </span>
-                </span>
+                ) : (
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#8E8985] truncate">
+                    {panel.side === 'A' ? 'MANDANTE' : 'VISITANTE'}
+                  </span>
+                )}
 
                 <span
                   className="score-tabular px-2 py-0.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-xs sm:text-sm font-extrabold shrink-0"
                   style={{ color: panel.accentColor }}
                 >
-                  {panel.setsWon}
+                  {analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1
+                    ? `${panel.score}g`
+                    : panel.setsWon}
                 </span>
               </div>
 
@@ -769,7 +825,7 @@ export function UmpireConsole({
                 }}
                 className="w-full min-h-[84px] sm:min-h-[110px] rounded-2xl font-editorial text-base sm:text-xl font-extrabold text-[#0D0D0F] active:scale-[0.97] disabled:opacity-35 transition-transform flex flex-col items-center justify-center select-none shadow-lg"
               >
-                <span>+1 PONTO</span>
+                <span>+1 {ui.unitSingular}</span>
               </button>
 
               <button
@@ -787,9 +843,17 @@ export function UmpireConsole({
         ))}
       </div>
 
-      {/* Tactical Footer Bar: Undo, Swap Initial Server, Swap Sides, Sets History Strip */}
+      {/* Tactical Footer Bar: Undo, Sport-Specific Actions, Sets/Frames History Strip */}
       <div className="bg-[#171619] border border-[#2A282D] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div
+          className={`grid gap-2 sm:gap-3 ${
+            analysis.isManualPeriodMode
+              ? 'grid-cols-2'
+              : ui.supportsSideSwap
+                ? 'grid-cols-3'
+                : 'grid-cols-2'
+          }`}
+        >
           <button
             type="button"
             disabled={isFinished || activeMatch.eventLog.length === 0}
@@ -806,42 +870,78 @@ export function UmpireConsole({
             )}
           </button>
 
-          <button
-            type="button"
-            disabled={!canSwapInitialServer}
-            onClick={handleToggleInitialServer}
-            style={{ touchAction: 'manipulation' }}
-            title="Disponível somente antes do primeiro ponto (0 × 0)"
-            className="min-h-[46px] px-2.5 sm:px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-xs font-semibold text-[#F4EFE6] disabled:opacity-35 flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <RotateCcw className="w-4 h-4 text-[#D9A773] shrink-0" />
-            <span className="truncate">1º Sacador</span>
-          </button>
+          {ui.hasServeIndicator && (
+            <button
+              type="button"
+              disabled={!canSwapInitialServer}
+              onClick={handleToggleInitialServer}
+              style={{ touchAction: 'manipulation' }}
+              title="Disponível somente antes do primeiro lance (0 × 0)"
+              className="min-h-[46px] px-2.5 sm:px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-xs font-semibold text-[#F4EFE6] disabled:opacity-35 flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4 text-[#D9A773] shrink-0" />
+              <span className="truncate">
+                {championship.sportId === 'billiards' ? '1ª Tacada' : '1º Sacador'}
+              </span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            disabled={isFinished}
-            onClick={handleSwapSides}
-            style={{ touchAction: 'manipulation' }}
-            className="min-h-[46px] px-2.5 sm:px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-xs font-semibold text-[#F4EFE6] disabled:opacity-35 flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <ArrowLeftRight className="w-4 h-4 text-[#D9A773] shrink-0" />
-            <span className="truncate">Inverter Lados</span>
-          </button>
+          {ui.supportsSideSwap && (
+            <button
+              type="button"
+              disabled={isFinished}
+              onClick={handleSwapSides}
+              style={{ touchAction: 'manipulation' }}
+              className="min-h-[46px] px-2.5 sm:px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-xs font-semibold text-[#F4EFE6] disabled:opacity-35 flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <ArrowLeftRight className="w-4 h-4 text-[#D9A773] shrink-0" />
+              <span className="truncate">Inverter Lados</span>
+            </button>
+          )}
+
+          {analysis.isManualPeriodMode && (
+            <button
+              type="button"
+              disabled={isFinished || analysis.matchReadyToFinish}
+              onClick={() => {
+                soundEngine.playClick();
+                if (activeMatch.currentSetScoreA !== activeMatch.currentSetScoreB) {
+                  void handleCloseManualPeriod();
+                } else {
+                  setPenaltyWinner('A');
+                  setManualCloseOpen(true);
+                }
+              }}
+              style={{ touchAction: 'manipulation' }}
+              className="min-h-[46px] px-3 rounded-xl bg-[#D9A773] text-[#0D0D0F] font-editorial text-xs font-extrabold disabled:opacity-35 flex items-center justify-center gap-1.5 hover:brightness-110 transition"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {championship.rulesConfig.bestOfSets === 1
+                  ? 'Encerrar Partida'
+                  : `Fechar Jogo ${analysis.currentSetNumber}`}
+              </span>
+            </button>
+          )}
         </div>
 
-        {/* Compact Horizontal Sets History Strip */}
+        {/* Compact Horizontal History Strip */}
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           <span className="text-[11px] font-semibold text-[#8E8985] shrink-0">Parciais:</span>
           {activeMatch.setsHistory.length === 0 ? (
-            <span className="text-[11px] text-[#5A5552]">Set 1 em andamento</span>
+            <span className="text-[11px] text-[#5A5552]">
+              {ui.periodLabel} 1 em andamento
+            </span>
           ) : (
             activeMatch.setsHistory.map((s) => (
               <span
                 key={s.setNumber}
                 className="score-tabular px-2.5 py-1 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-xs font-bold text-[#F4EFE6] shrink-0"
               >
-                <span className="text-[#8E8985] mr-1.5 font-normal">S{s.setNumber}</span>
+                <span className="text-[#8E8985] mr-1.5 font-normal">
+                  {ui.periodLabel[0]}
+                  {s.setNumber}
+                </span>
                 <span className={s.winner === 'A' ? 'text-[#FF4D2A]' : 'text-[#F4EFE6]'}>
                   {s.scoreA}
                 </span>
@@ -854,6 +954,84 @@ export function UmpireConsole({
           )}
         </div>
       </div>
+
+      {/* EA FC Tie-Breaker / Penalties Modal when closing a tied match */}
+      <AnimatePresence>
+        {manualCloseOpen && !isFinished && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[50] bg-[#0D0D0F]/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.97 }}
+              className="w-full max-w-md rounded-3xl bg-[#171619] border border-[#FF4D2A] p-6 space-y-5 shadow-2xl"
+            >
+              <div className="space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF4D2A]">
+                  Empate no Tempo Normal ({activeMatch.currentSetScoreA} ×{' '}
+                  {activeMatch.currentSetScoreB})
+                </p>
+                <h3 className="font-editorial text-lg font-extrabold text-[#F4EFE6]">
+                  Decisão na Prorrogação / Pênaltis
+                </h3>
+                <p className="text-xs text-[#8E8985]">
+                  Selecione quem venceu a disputa de desempate para registrar o resultado oficial.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5">
+                {(['A', 'B'] as const).map((side) => {
+                  const p = side === 'A' ? playerA : playerB;
+                  const active = penaltyWinner === side;
+                  return (
+                    <button
+                      key={side}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setPenaltyWinner(side);
+                      }}
+                      className={`min-h-[52px] px-4 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors ${
+                        active
+                          ? 'bg-[#FF4D2A]/15 border-[#FF4D2A] text-[#F4EFE6]'
+                          : 'bg-[#0D0D0F] border-[#2A282D] text-[#8E8985]'
+                      }`}
+                    >
+                      <span className="font-editorial text-sm font-bold truncate">
+                        {p?.name || `Atleta ${side}`}
+                      </span>
+                      <span className="text-[11px] font-bold uppercase text-[#D9A773] shrink-0">
+                        {active ? 'Vencedor Pênaltis' : 'Selecionar'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setManualCloseOpen(false)}
+                  className="min-h-[44px] px-4 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6]"
+                >
+                  Voltar ao Placar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCloseManualPeriod(penaltyWinner)}
+                  className="min-h-[44px] px-5 rounded-xl bg-[#D9A773] text-[#0D0D0F] font-editorial text-xs font-extrabold hover:brightness-110 transition"
+                >
+                  Confirmar Desempate
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Match Finish Confirmation Modal */}
       <AnimatePresence>
@@ -888,9 +1066,15 @@ export function UmpireConsole({
 
               <div className="rounded-2xl bg-[#0D0D0F] border border-[#2A282D] p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#8E8985]">Placar Final em Sets</span>
+                  <span className="text-[#8E8985]">
+                    {analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1
+                      ? 'Placar Final em Gols'
+                      : `Placar Final em ${ui.periodPlural}`}
+                  </span>
                   <span className="score-tabular text-base font-extrabold text-[#D9A773]">
-                    {activeMatch.setsWonA} × {activeMatch.setsWonB}
+                    {analysis.isManualPeriodMode && championship.rulesConfig.bestOfSets === 1
+                      ? `${activeMatch.currentSetScoreA} × ${activeMatch.currentSetScoreB}`
+                      : `${activeMatch.setsWonA} × ${activeMatch.setsWonB}`}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -899,7 +1083,8 @@ export function UmpireConsole({
                       key={s.setNumber}
                       className="score-tabular px-2.5 py-1 rounded-lg bg-[#171619] border border-[#2A282D] text-xs font-bold text-[#F4EFE6]"
                     >
-                      S{s.setNumber}: {s.scoreA}–{s.scoreB}
+                      {ui.periodLabel[0]}
+                      {s.setNumber}: {s.scoreA}–{s.scoreB}
                     </span>
                   ))}
                 </div>

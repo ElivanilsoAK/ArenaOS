@@ -2,11 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  CopyPlus,
   ExternalLink,
   FlaskConical,
   LayoutGrid,
+  Loader2,
   LogOut,
   Plus,
   QrCode,
@@ -17,14 +20,17 @@ import {
   Trophy,
   Tv,
   Volume2,
+  X,
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
 import {
-  deleteChampionship,
+  deleteChampionshipWithSubcollections,
   subscribeOwnerChampionships,
 } from '../lib/championshipService';
 import {
   FORMAT_OPTIONS,
+  getRulesSummaryLabel,
+  getSportPreset,
   QA_DEMO_SLUG,
   QA_STRESS_CHAMPIONSHIP,
   SPORT_PRESETS,
@@ -38,6 +44,7 @@ import {
   SoundToggleButton,
 } from '../components/ArenaPrimitives';
 import { CreateChampionshipWizard } from '../components/CreateChampionshipWizard';
+import { CloneChampionshipModal } from '../components/CloneChampionshipModal';
 import { ShareLinksModal } from '../components/ShareLinksModal';
 import { useToast } from '../components/ToastProvider';
 
@@ -63,9 +70,12 @@ export function AdminHubPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [shareTarget, setShareTarget] = useState<{ name: string; slug: string } | null>(null);
+  const [cloneTarget, setCloneTarget] = useState<Championship | null>(null);
+  const [deleteModalTarget, setDeleteModalTarget] = useState<Championship | null>(null);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const [qaPanelOpen, setQaPanelOpen] = useState(false);
   const [includeQaInGrid, setIncludeQaInGrid] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [activeHubView, setActiveHubView] = useState<'tournaments' | 'sports'>('tournaments');
 
   useEffect(() => {
@@ -113,23 +123,35 @@ export function AdminHubPage() {
     });
   }, [championships, includeQaInGrid, statusFilter, searchTerm]);
 
-  const handleDelete = async (champ: Championship) => {
-    if (champ.isDemo) {
+  const handleConfirmDelete = async () => {
+    if (!deleteModalTarget) return;
+    if (deleteModalTarget.isDemo) {
       setIncludeQaInGrid(false);
-      setConfirmDeleteId(null);
+      setDeleteModalTarget(null);
+      setDeleteConfirmInput('');
       return;
     }
+    if (deleteConfirmInput.trim() !== deleteModalTarget.name) return;
+
+    setDeleting(true);
     soundEngine.playClick();
     try {
-      await deleteChampionship(champ.id);
-      setConfirmDeleteId(null);
-      pushToast('Campeonato removido', champ.name, 'accent');
+      await deleteChampionshipWithSubcollections(deleteModalTarget.id);
+      pushToast(
+        'Campeonato excluído por completo',
+        `${deleteModalTarget.name} (incluindo atletas e partidas).`,
+        'accent'
+      );
+      setDeleteModalTarget(null);
+      setDeleteConfirmInput('');
     } catch (err) {
       pushToast(
         'Não foi possível excluir',
         err instanceof Error ? err.message : 'Tente novamente.',
         'critical'
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -425,18 +447,21 @@ export function AdminHubPage() {
                         sport.isActive ? 'text-[#FF4D2A]' : 'text-[#8E8985]'
                       }`}
                     >
-                      {sport.isActive ? 'Módulo Ativo' : 'Arquitetura Pronta'}
+                      {sport.isActive ? 'Módulo Ativo' : 'Em Breve'}
                     </span>
                   </div>
                   <p className="text-sm text-[#8E8985] leading-relaxed">{sport.description}</p>
                   <div className="pt-2 border-t border-[#2A282D] text-xs text-[#8E8985] flex flex-wrap gap-x-3 gap-y-1">
-                    <span className="score-tabular">
-                      Padrão: {sport.defaultRules.pointsPerSet} pts
+                    <span className="score-tabular text-[#D9A773]">
+                      {getRulesSummaryLabel(sport.id, sport.defaultRules)}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="score-tabular">MD{sport.defaultRules.bestOfSets}</span>
+                    <span>{sport.ui.venueUnitPlural}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{sport.defaultRules.winByTwo ? 'Vai a 2' : 'Ponto seco'}</span>
+                    <span>
+                      {sport.rulePresets.length}{' '}
+                      {sport.rulePresets.length === 1 ? 'preset oficial' : 'presets oficiais'}
+                    </span>
                   </div>
                 </article>
               ))}
@@ -547,8 +572,8 @@ export function AdminHubPage() {
                       Nenhum campeonato encontrado
                     </h2>
                     <p className="text-sm text-[#8E8985]">
-                      Crie seu primeiro campeonato de Tênis de Mesa para gerar automaticamente os
-                      links privados do mesário e públicos do telão.
+                      Crie seu primeiro campeonato de Tênis de Mesa, Sinuca ou EA FC / FIFA para
+                      gerar automaticamente os links privados do mesário e públicos do telão.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -579,96 +604,111 @@ export function AdminHubPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {combinedList.map((champ) => (
-                    <article
-                      key={champ.id}
-                      className="bg-[#171619] border border-[#2A282D] hover:border-[#5A5552] rounded-2xl p-5 flex flex-col justify-between gap-5 transition-colors min-w-0"
-                    >
-                      <div className="space-y-2.5 min-w-0">
-                        <div className="flex items-center justify-between gap-3 text-xs min-w-0">
-                          <span className={`font-semibold whitespace-nowrap ${statusColor(champ.status)}`}>
-                            {champ.status === 'live' && (
-                              <Radio className="w-3.5 h-3.5 inline mr-1 shrink-0" />
-                            )}
-                            {statusText(champ.status)}
-                            {champ.isDemo ? ' · Demo QA' : ''}
-                          </span>
-                          <span className="score-tabular text-[#8E8985] truncate">
-                            /{champ.slug}
-                          </span>
+                  {combinedList.map((champ) => {
+                    const sport = getSportPreset(champ.sportId);
+                    return (
+                      <article
+                        key={champ.id}
+                        className="bg-[#171619] border border-[#2A282D] hover:border-[#5A5552] rounded-2xl p-5 flex flex-col justify-between gap-5 transition-colors min-w-0"
+                      >
+                        <div className="space-y-2.5 min-w-0">
+                          <div className="flex items-center justify-between gap-3 text-xs min-w-0">
+                            <span
+                              className={`font-semibold whitespace-nowrap ${statusColor(champ.status)}`}
+                            >
+                              {champ.status === 'live' && (
+                                <Radio className="w-3.5 h-3.5 inline mr-1 shrink-0" />
+                              )}
+                              {statusText(champ.status)}
+                              {champ.isDemo ? ' · Demo QA' : ''}
+                            </span>
+                            <span className="score-tabular text-[#8E8985] truncate">
+                              /{champ.slug}
+                            </span>
+                          </div>
+
+                          <h2 className="font-editorial text-lg font-bold text-[#F4EFE6] safe-text-clamp">
+                            {champ.name}
+                          </h2>
+
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8E8985]">
+                            <span className="text-[#D9A773] font-medium">{sport.name}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatLabel(champ.format)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="score-tabular">
+                              {getRulesSummaryLabel(champ.sportId, champ.rulesConfig)}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="score-tabular">
+                              {champ.tablesCount}{' '}
+                              {champ.tablesCount === 1
+                                ? sport.ui.venueUnitLabel.toLowerCase()
+                                : sport.ui.venueUnitPlural.toLowerCase()}
+                            </span>
+                          </div>
                         </div>
 
-                        <h2 className="font-editorial text-lg font-bold text-[#F4EFE6] safe-text-clamp">
-                          {champ.name}
-                        </h2>
-
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8E8985]">
-                          <span>Tênis de Mesa</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{formatLabel(champ.format)}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="score-tabular">
-                            MD{champ.rulesConfig.bestOfSets} ({champ.rulesConfig.pointsPerSet} pts)
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="score-tabular">
-                            {champ.tablesCount} {champ.tablesCount === 1 ? 'mesa' : 'mesas'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#2A282D] flex flex-wrap items-center gap-2">
-                        <Link
-                          to={`/admin/${champ.slug}`}
-                          onClick={() => soundEngine.playClick()}
-                          className="min-h-[42px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
-                        >
-                          <span>Gerenciar</span>
-                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        </Link>
-
-                        <Link
-                          to={`/live/${champ.slug}`}
-                          onClick={() => soundEngine.playClick()}
-                          className="min-h-[42px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#5A5552] transition whitespace-nowrap"
-                        >
-                          <Tv className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
-                          <span>Telão</span>
-                        </Link>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playClick();
-                            setShareTarget({ name: champ.name, slug: champ.slug });
-                          }}
-                          className="min-h-[42px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#D9A773] transition whitespace-nowrap"
-                        >
-                          <QrCode className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
-                          <span>QR & Links</span>
-                        </button>
-
-                        {confirmDeleteId === champ.id ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(champ)}
-                            className="ml-auto min-h-[42px] px-3 rounded-xl bg-[#E11D48] text-[#F4EFE6] text-xs font-semibold whitespace-nowrap"
+                        <div className="pt-4 border-t border-[#2A282D] flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/admin/${champ.slug}`}
+                            onClick={() => soundEngine.playClick()}
+                            className="min-h-[42px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
                           >
-                            Confirmar
-                          </button>
-                        ) : (
+                            <span>Gerenciar</span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          </Link>
+
+                          <Link
+                            to={`/live/${champ.slug}`}
+                            onClick={() => soundEngine.playClick()}
+                            className="min-h-[42px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#5A5552] transition whitespace-nowrap"
+                          >
+                            <Tv className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
+                            <span>Telão</span>
+                          </Link>
+
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteId(champ.id)}
+                            onClick={() => {
+                              soundEngine.playClick();
+                              setShareTarget({ name: champ.name, slug: champ.slug });
+                            }}
+                            className="min-h-[42px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#D9A773] transition whitespace-nowrap"
+                          >
+                            <QrCode className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
+                            <span>QR</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playClick();
+                              setCloneTarget(champ);
+                            }}
+                            title="Criar Nova Edição / Clonar"
+                            className="min-h-[42px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#FF4D2A] transition whitespace-nowrap"
+                          >
+                            <CopyPlus className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
+                            <span>Clonar</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playClick();
+                              setDeleteModalTarget(champ);
+                              setDeleteConfirmInput('');
+                            }}
                             aria-label="Excluir campeonato"
                             className="ml-auto min-w-[42px] min-h-[42px] rounded-xl text-[#8E8985] hover:text-[#E11D48] hover:bg-[#0D0D0F] flex items-center justify-center transition-colors shrink-0"
                           >
                             <Trash2 className="w-4 h-4 shrink-0" />
                           </button>
-                        )}
-                      </div>
-                    </article>
-                  ))}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -753,6 +793,111 @@ export function AdminHubPage() {
         championshipName={shareTarget?.name || ''}
         slug={shareTarget?.slug || ''}
       />
+
+      <CloneChampionshipModal
+        open={Boolean(cloneTarget)}
+        source={cloneTarget}
+        ownerId={user?.uid ?? null}
+        onClose={() => setCloneTarget(null)}
+        onCloned={(created) => navigate(`/admin/${created.slug}`)}
+      />
+
+      {/* Full Subcollection Delete Confirmation Modal */}
+      {deleteModalTarget && (
+        <div
+          className="fixed inset-0 z-[50] flex items-end sm:items-center justify-center p-0 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="hub-delete-title"
+        >
+          <div
+            onClick={() => !deleting && setDeleteModalTarget(null)}
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+          />
+          <div className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#171619] border border-[#E11D48]/50 overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-[#2A282D] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AlertTriangle className="w-5 h-5 text-[#E11D48] shrink-0" />
+                <h2
+                  id="hub-delete-title"
+                  className="font-editorial text-base font-extrabold text-[#F4EFE6] truncate"
+                >
+                  Excluir Campeonato
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteModalTarget(null)}
+                aria-label="Fechar"
+                className="min-w-[38px] min-h-[38px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {deleteModalTarget.isDemo ? (
+                <p className="text-xs text-[#8E8985] leading-relaxed">
+                  Deseja ocultar o card de demonstração <strong className="text-[#F4EFE6]">{deleteModalTarget.name}</strong> da grade do Hub? Você pode reativá-lo a qualquer momento no Painel QA.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-[#8E8985] leading-relaxed">
+                    Esta ação remove permanentemente o campeonato{' '}
+                    <strong className="text-[#F4EFE6]">{deleteModalTarget.name}</strong> e todas as
+                    subcoleções de atletas e partidas no Firestore.
+                  </p>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="hub-delete-confirm-input"
+                      className="text-xs font-semibold text-[#F4EFE6] block"
+                    >
+                      Digite o nome exato do torneio para confirmar:
+                    </label>
+                    <input
+                      id="hub-delete-confirm-input"
+                      type="text"
+                      value={deleteConfirmInput}
+                      onChange={(e) => setDeleteConfirmInput(e.target.value)}
+                      placeholder={deleteModalTarget.name}
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#E11D48] focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="px-5 py-4 border-t border-[#2A282D] flex items-center justify-between gap-3 pb-safe">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteModalTarget(null)}
+                className="min-h-[44px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  deleting ||
+                  (!deleteModalTarget.isDemo &&
+                    deleteConfirmInput.trim() !== deleteModalTarget.name)
+                }
+                onClick={handleConfirmDelete}
+                className="min-h-[44px] px-4 rounded-xl bg-[#E11D48] text-[#F4EFE6] text-xs font-bold inline-flex items-center gap-2 hover:brightness-110 disabled:opacity-40 transition"
+              >
+                {deleting ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                ) : (
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                )}
+                <span>{deleting ? 'Excluindo...' : 'Confirmar Exclusão'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

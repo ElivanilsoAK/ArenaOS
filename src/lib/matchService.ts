@@ -425,6 +425,7 @@ export async function finalizeMatchAndAdvance(params: {
       winnerPlayer,
       rules: championship.rulesConfig,
       isTournamentFinal,
+      sportId: championship.sportId,
     });
 
     let workingPlayer = winnerPlayer;

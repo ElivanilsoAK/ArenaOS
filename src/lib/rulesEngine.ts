@@ -12,6 +12,8 @@ export interface MatchLiveAnalysis {
   matchReadyToFinish: boolean;
   leadingWinnerSide: MatchSide | null;
   nextServer: MatchSide;
+  isDirectPeriodMode: boolean;
+  isManualPeriodMode: boolean;
 }
 
 export interface PointMutationResult {
@@ -31,20 +33,43 @@ export function getSetsToWin(rules: RulesConfig): number {
 }
 
 /**
- * Computes current server strictly following ITTF rules + custom rulesConfig:
- * - Set 1 starts with initialServer; Set 2 swaps; Set 3 returns to initialServer, etc.
- * - Normal points: alternates every servesPerTurn points.
- * - Deuce (winByTwo && both >= pointsPerSet - 1): alternates every deuceServesPerTurn (default 1) point.
+ * Direct-period scoring (e.g., Sinuca "+1 Frame" where pointsPerSet === 1).
+ */
+export function isDirectPeriodScoring(rules: RulesConfig, sportId = 'table-tennis'): boolean {
+  return sportId === 'billiards' && rules.pointsPerSet === 1;
+}
+
+/**
+ * Manual-close goals mode (e.g., EA FC / FIFA open goals match where pointsPerSet >= 50).
+ */
+export function isManualMatchScoring(rules: RulesConfig, sportId = 'table-tennis'): boolean {
+  return sportId === 'ea-fc' && rules.pointsPerSet >= 50;
+}
+
+/**
+ * Computes current server / break starter following sport rules:
+ * - Table Tennis: Set 1 initialServer, alternates starter every set; switches every servesPerTurn (or deuceServesPerTurn in deuce).
+ * - Sinuca / Bilhar: Alternates initial break starter every frame cleanly.
+ * - EA FC / FIFA: Keeps initialServer (indicator hidden in UI).
  */
 export function computeCurrentServer(
   initialServer: MatchSide,
   setNumber: number,
   scoreA: number,
   scoreB: number,
-  rules: RulesConfig
+  rules: RulesConfig,
+  sportId = 'table-tennis'
 ): MatchSide {
   const setStarter: MatchSide =
     setNumber % 2 === 1 ? initialServer : initialServer === 'A' ? 'B' : 'A';
+
+  if (sportId === 'billiards') {
+    return setStarter;
+  }
+
+  if (sportId === 'ea-fc') {
+    return initialServer;
+  }
 
   const threshold = Math.max(1, rules.pointsPerSet - 1);
   const servesPerTurn = Math.max(1, rules.servesPerTurn || 2);
@@ -67,9 +92,14 @@ export function computeCurrentServer(
 export function isSetWon(
   scoreA: number,
   scoreB: number,
-  rules: RulesConfig
+  rules: RulesConfig,
+  sportId = 'table-tennis'
 ): MatchSide | null {
-  const target = Math.max(3, rules.pointsPerSet);
+  if (isManualMatchScoring(rules, sportId)) {
+    return null;
+  }
+
+  const target = Math.max(1, rules.pointsPerSet);
   const minDiff = rules.winByTwo ? 2 : 1;
 
   if (scoreA >= target && scoreA - scoreB >= minDiff) return 'A';
@@ -79,36 +109,60 @@ export function isSetWon(
 
 export function analyzeMatchState(
   match: Match,
-  rules: RulesConfig
+  rules: RulesConfig,
+  sportId = 'table-tennis'
 ): MatchLiveAnalysis {
   const setsToWin = getSetsToWin(rules);
+  const isDirectPeriodMode = isDirectPeriodScoring(rules, sportId);
+  const isManualPeriodMode = isManualMatchScoring(rules, sportId);
   const currentSetNumber = match.setsHistory.length + 1;
   const isDecidingSet =
     rules.bestOfSets > 1 &&
     match.setsWonA === setsToWin - 1 &&
     match.setsWonB === setsToWin - 1;
 
-  const target = Math.max(3, rules.pointsPerSet);
-  const threshold = target - 1;
+  const target = Math.max(1, rules.pointsPerSet);
+  const threshold = Math.max(1, target - 1);
   const isDeuce =
+    !isDirectPeriodMode &&
+    !isManualPeriodMode &&
     rules.winByTwo &&
+    target >= 3 &&
     match.currentSetScoreA >= threshold &&
     match.currentSetScoreB >= threshold &&
     Math.abs(match.currentSetScoreA - match.currentSetScoreB) <= 1;
 
-  // Check if A or B would close the current set with +1 point
-  const aWinsOnNext = isSetWon(match.currentSetScoreA + 1, match.currentSetScoreB, rules) === 'A';
-  const bWinsOnNext = isSetWon(match.currentSetScoreA, match.currentSetScoreB + 1, rules) === 'B';
-
   let setPointFor: MatchSide | null = null;
-  if (aWinsOnNext && !bWinsOnNext) setPointFor = 'A';
-  else if (bWinsOnNext && !aWinsOnNext) setPointFor = 'B';
-
   let matchPointFor: MatchSide | null = null;
-  if (setPointFor === 'A' && match.setsWonA + 1 >= setsToWin) {
-    matchPointFor = 'A';
-  } else if (setPointFor === 'B' && match.setsWonB + 1 >= setsToWin) {
-    matchPointFor = 'B';
+
+  if (isDirectPeriodMode) {
+    // In direct-frame snooker, reaching setsToWin - 1 means the player is on Frame/Match Point!
+    if (match.setsWonA === setsToWin - 1 && match.setsWonB < setsToWin) {
+      matchPointFor = 'A';
+      setPointFor = 'A';
+    } else if (match.setsWonB === setsToWin - 1 && match.setsWonA < setsToWin) {
+      matchPointFor = 'B';
+      setPointFor = 'B';
+    }
+    // If both are on deciding frame (e.g. 2-2 in MD5), highlight deciding frame rather than single side
+    if (match.setsWonA === setsToWin - 1 && match.setsWonB === setsToWin - 1) {
+      matchPointFor = null;
+      setPointFor = null;
+    }
+  } else if (!isManualPeriodMode) {
+    const aWinsOnNext =
+      isSetWon(match.currentSetScoreA + 1, match.currentSetScoreB, rules, sportId) === 'A';
+    const bWinsOnNext =
+      isSetWon(match.currentSetScoreA, match.currentSetScoreB + 1, rules, sportId) === 'B';
+
+    if (aWinsOnNext && !bWinsOnNext) setPointFor = 'A';
+    else if (bWinsOnNext && !aWinsOnNext) setPointFor = 'B';
+
+    if (setPointFor === 'A' && match.setsWonA + 1 >= setsToWin) {
+      matchPointFor = 'A';
+    } else if (setPointFor === 'B' && match.setsWonB + 1 >= setsToWin) {
+      matchPointFor = 'B';
+    }
   }
 
   const leadingWinnerSide: MatchSide | null =
@@ -125,7 +179,8 @@ export function analyzeMatchState(
     currentSetNumber,
     match.currentSetScoreA,
     match.currentSetScoreB,
-    rules
+    rules,
+    sportId
   );
 
   return {
@@ -138,6 +193,8 @@ export function analyzeMatchState(
     matchReadyToFinish,
     leadingWinnerSide,
     nextServer,
+    isDirectPeriodMode,
+    isManualPeriodMode,
   };
 }
 
@@ -158,15 +215,15 @@ function createSnapshot(match: Match): MatchEventSnapshot {
 }
 
 /**
- * Scores +1 point for side 'A' or 'B' using the sport rules engine (currently table-tennis).
+ * Scores +1 point / frame / goal for side 'A' or 'B' using the multi-sport rules engine.
  */
 export function applyPointScored(
   match: Match,
   side: MatchSide,
   rules: RulesConfig,
-  _sportId = 'table-tennis'
+  sportId = 'table-tennis'
 ): PointMutationResult {
-  const beforeAnalysis = analyzeMatchState(match, rules);
+  const beforeAnalysis = analyzeMatchState(match, rules, sportId);
   if (beforeAnalysis.matchReadyToFinish || match.status === 'finished') {
     return {
       nextMatch: match,
@@ -182,7 +239,6 @@ export function applyPointScored(
   const snapshot = createSnapshot(match);
   const nextEventLog = [...match.eventLog.slice(-(MAX_UNDO_LOG - 1)), snapshot];
 
-  // Track saved match points: if opponent had match point and this side scored!
   let savedMatchPointsA = match.savedMatchPointsA;
   let savedMatchPointsB = match.savedMatchPointsB;
   if (beforeAnalysis.matchPointFor === 'B' && side === 'A') {
@@ -191,9 +247,6 @@ export function applyPointScored(
     savedMatchPointsB += 1;
   }
 
-  const nextScoreA = side === 'A' ? match.currentSetScoreA + 1 : match.currentSetScoreA;
-  const nextScoreB = side === 'B' ? match.currentSetScoreB + 1 : match.currentSetScoreB;
-
   const nextMomentum =
     match.momentumStreak.player === side
       ? { player: side, count: match.momentumStreak.count + 1 }
@@ -201,12 +254,64 @@ export function applyPointScored(
 
   const unlockedCandidates: { side: MatchSide; achievementId: string }[] = [];
 
-  // Sequência Letal (5+ consecutive points)
-  if (nextMomentum.count === 5) {
+  // Direct-period scoring (Snooker "+1 Frame")
+  if (beforeAnalysis.isDirectPeriodMode) {
+    const completedFrame: SetScore = {
+      setNumber: match.setsHistory.length + 1,
+      scoreA: side === 'A' ? 1 : 0,
+      scoreB: side === 'B' ? 1 : 0,
+      winner: side,
+    };
+    const setsHistory = [...match.setsHistory, completedFrame];
+    const setsWonA = match.setsWonA + (side === 'A' ? 1 : 0);
+    const setsWonB = match.setsWonB + (side === 'B' ? 1 : 0);
+    const nextFrameNum = setsHistory.length + 1;
+    const nextServer = computeCurrentServer(
+      match.initialServer,
+      nextFrameNum,
+      0,
+      0,
+      rules,
+      sportId
+    );
+
+    const nextMatch: Match = {
+      ...match,
+      status: 'live',
+      setsHistory,
+      currentSetScoreA: 0,
+      currentSetScoreB: 0,
+      setsWonA,
+      setsWonB,
+      currentServer: nextServer,
+      sideSwapPending: false,
+      momentumStreak: nextMomentum,
+      savedMatchPointsA,
+      savedMatchPointsB,
+      eventLog: nextEventLog,
+    };
+
+    const afterAnalysis = analyzeMatchState(nextMatch, rules, sportId);
+    return {
+      nextMatch,
+      setClosed: completedFrame,
+      serveChanged: nextServer !== match.currentServer,
+      enteredCritical: afterAnalysis.matchPointFor ? 'match_point' : null,
+      sideSwapTriggered: false,
+      matchReadyToFinish: afterAnalysis.matchReadyToFinish,
+      unlockedCandidates,
+    };
+  }
+
+  const nextScoreA = side === 'A' ? match.currentSetScoreA + 1 : match.currentSetScoreA;
+  const nextScoreB = side === 'B' ? match.currentSetScoreB + 1 : match.currentSetScoreB;
+
+  // Sequência Letal (5+ consecutive points in table tennis / points modes)
+  if (sportId === 'table-tennis' && nextMomentum.count === 5) {
     unlockedCandidates.push({ side, achievementId: 'sequencia_letal' });
   }
 
-  const setWinner = isSetWon(nextScoreA, nextScoreB, rules);
+  const setWinner = isSetWon(nextScoreA, nextScoreB, rules, sportId);
   let setsHistory = [...match.setsHistory];
   let setsWonA = match.setsWonA;
   let setsWonB = match.setsWonB;
@@ -217,10 +322,13 @@ export function applyPointScored(
   let sideSwapTriggered = false;
 
   const setsToWin = getSetsToWin(rules);
+  const supportsSideSwap = sportId === 'table-tennis';
   const switchAt =
-    rules.switchSidesOnDecidingSetAt > 0
+    supportsSideSwap && rules.switchSidesOnDecidingSetAt > 0
       ? rules.switchSidesOnDecidingSetAt
-      : Math.floor(rules.pointsPerSet / 2);
+      : supportsSideSwap
+        ? Math.floor(rules.pointsPerSet / 2)
+        : 0;
 
   if (setWinner) {
     const completedSet: SetScore = {
@@ -235,33 +343,32 @@ export function applyPointScored(
     if (setWinner === 'A') setsWonA += 1;
     else setsWonB += 1;
 
-    // Evaluate Set-Level Achievements
     const winnerPts = setWinner === 'A' ? nextScoreA : nextScoreB;
     const loserPts = setWinner === 'A' ? nextScoreB : nextScoreA;
 
-    // Muralha: pointsPerSet - 0 (e.g. 11-0)
-    if (winnerPts === rules.pointsPerSet && loserPts === 0) {
-      unlockedCandidates.push({ side: setWinner, achievementId: 'muralha' });
-    }
-
-    // Sobrevivente do Vai a 2: >= (pointsPerSet + 3) - (pointsPerSet + 1) (e.g. 14-12)
-    if (
-      rules.winByTwo &&
-      winnerPts >= rules.pointsPerSet + 3 &&
-      loserPts >= rules.pointsPerSet + 1
-    ) {
-      unlockedCandidates.push({ side: setWinner, achievementId: 'sobrevivente_deuce' });
+    if (sportId === 'table-tennis') {
+      if (winnerPts === rules.pointsPerSet && loserPts === 0) {
+        unlockedCandidates.push({ side: setWinner, achievementId: 'muralha' });
+      }
+      if (
+        rules.winByTwo &&
+        winnerPts >= rules.pointsPerSet + 3 &&
+        loserPts >= rules.pointsPerSet + 1
+      ) {
+        unlockedCandidates.push({ side: setWinner, achievementId: 'sobrevivente_deuce' });
+      }
     }
 
     const matchFinishedNow = setsWonA >= setsToWin || setsWonB >= setsToWin;
     if (!matchFinishedNow) {
       finalScoreA = 0;
       finalScoreB = 0;
-      sideSwapPending = true;
-      sideSwapTriggered = true;
+      if (supportsSideSwap) {
+        sideSwapPending = true;
+        sideSwapTriggered = true;
+      }
     }
-  } else {
-    // Check deciding set mid-set side swap (e.g. first to reach 5 points in set 5)
+  } else if (supportsSideSwap) {
     const maxBefore = Math.max(match.currentSetScoreA, match.currentSetScoreB);
     const maxAfter = Math.max(nextScoreA, nextScoreB);
     if (
@@ -281,7 +388,8 @@ export function applyPointScored(
     nextSetNum,
     finalScoreA,
     finalScoreB,
-    rules
+    rules,
+    sportId
   );
 
   const nextMatch: Match = {
@@ -300,7 +408,7 @@ export function applyPointScored(
     eventLog: nextEventLog,
   };
 
-  const afterAnalysis = analyzeMatchState(nextMatch, rules);
+  const afterAnalysis = analyzeMatchState(nextMatch, rules, sportId);
 
   let enteredCritical: PointMutationResult['enteredCritical'] = null;
   if (afterAnalysis.matchPointFor) {
@@ -323,13 +431,94 @@ export function applyPointScored(
 }
 
 /**
- * Manual -1 point adjustment for quick correction on the current set.
+ * Closes a manual-finish match/period (EA FC / FIFA) with current goals score.
+ * When tied in a knockout/series, winnerOverride determines the Extra Time / Penalties winner.
+ */
+export function applyCloseManualPeriod(
+  match: Match,
+  rules: RulesConfig,
+  winnerOverride?: MatchSide
+): { nextMatch: Match; matchReadyToFinish: boolean; resolvedWinnerSide: MatchSide | null } {
+  const scoreA = match.currentSetScoreA;
+  const scoreB = match.currentSetScoreB;
+  const winnerSide: MatchSide | null =
+    scoreA > scoreB ? 'A' : scoreB > scoreA ? 'B' : (winnerOverride ?? null);
+
+  if (!winnerSide) {
+    return { nextMatch: match, matchReadyToFinish: false, resolvedWinnerSide: null };
+  }
+
+  const snapshot = createSnapshot(match);
+  const completedPeriod: SetScore = {
+    setNumber: match.setsHistory.length + 1,
+    scoreA,
+    scoreB,
+    winner: winnerSide,
+  };
+  const setsHistory = [...match.setsHistory, completedPeriod];
+  const setsWonA = match.setsWonA + (winnerSide === 'A' ? 1 : 0);
+  const setsWonB = match.setsWonB + (winnerSide === 'B' ? 1 : 0);
+  const setsToWin = getSetsToWin(rules);
+  const matchReadyToFinish = setsWonA >= setsToWin || setsWonB >= setsToWin;
+
+  const nextMatch: Match = {
+    ...match,
+    status: 'live',
+    setsHistory,
+    currentSetScoreA: matchReadyToFinish ? scoreA : 0,
+    currentSetScoreB: matchReadyToFinish ? scoreB : 0,
+    setsWonA,
+    setsWonB,
+    eventLog: [...match.eventLog.slice(-(MAX_UNDO_LOG - 1)), snapshot],
+  };
+
+  return {
+    nextMatch,
+    matchReadyToFinish,
+    resolvedWinnerSide: setsWonA >= setsToWin ? 'A' : setsWonB >= setsToWin ? 'B' : null,
+  };
+}
+
+/**
+ * Manual -1 adjustment for quick correction on the current set/frame/goals.
  */
 export function applyPointDecrement(
   match: Match,
   side: MatchSide,
-  rules: RulesConfig
+  rules: RulesConfig,
+  sportId = 'table-tennis'
 ): Match {
+  if (isDirectPeriodScoring(rules, sportId)) {
+    const setsWon = side === 'A' ? match.setsWonA : match.setsWonB;
+    if (setsWon <= 0) return match;
+    const idx = [...match.setsHistory].reverse().findIndex((s) => s.winner === side);
+    if (idx === -1) return match;
+    const removeAt = match.setsHistory.length - 1 - idx;
+    const snapshot = createSnapshot(match);
+    const nextHistory = match.setsHistory
+      .filter((_, i) => i !== removeAt)
+      .map((s, i) => ({ ...s, setNumber: i + 1 }));
+    const nextSetsWonA = nextHistory.filter((s) => s.winner === 'A').length;
+    const nextSetsWonB = nextHistory.filter((s) => s.winner === 'B').length;
+    const nextServer = computeCurrentServer(
+      match.initialServer,
+      nextHistory.length + 1,
+      0,
+      0,
+      rules,
+      sportId
+    );
+    return {
+      ...match,
+      setsHistory: nextHistory,
+      setsWonA: nextSetsWonA,
+      setsWonB: nextSetsWonB,
+      currentServer: nextServer,
+      momentumStreak: { player: null, count: 0 },
+      eventLog: [...match.eventLog.slice(-(MAX_UNDO_LOG - 1)), snapshot],
+    };
+  }
+
   const currentScore = side === 'A' ? match.currentSetScoreA : match.currentSetScoreB;
   if (currentScore <= 0) return match;
 
@@ -342,7 +531,8 @@ export function applyPointDecrement(
     setNumber,
     nextScoreA,
     nextScoreB,
-    rules
+    rules,
+    sportId
   );
 
   return {
@@ -381,7 +571,11 @@ export function applyUndoLastEvent(match: Match): Match | null {
 }
 
 /**
- * Evaluates full match-end achievements (Fênix, Muralha, Sobrevivente, Rei da Mesa, Imbatível).
+ * Evaluates full match-end achievements across all active sports:
+ * - Table Tennis: Muralha, Sobrevivente do Vai a 2, Fênix
+ * - Sinuca / Bilhar: Tacada Limpa (clean sweep without losing a frame)
+ * - EA FC / FIFA: Goleada (5+ goal difference), Baliza Zero (clean sheet)
+ * - Universal Final: Rei da Arena, Imbatível
  */
 export function evaluateMatchAchievements(params: {
   match: Match;
@@ -389,45 +583,84 @@ export function evaluateMatchAchievements(params: {
   winnerPlayer: Player;
   rules: RulesConfig;
   isTournamentFinal: boolean;
+  sportId?: string;
 }): string[] {
-  const { match, winnerSide, winnerPlayer, rules, isTournamentFinal } = params;
+  const {
+    match,
+    winnerSide,
+    winnerPlayer,
+    rules,
+    isTournamentFinal,
+    sportId = 'table-tennis',
+  } = params;
   const earned = new Set<string>();
 
-  // Check sets history for Muralha & Sobrevivente do Vai a 2
-  let lostFirstTwo = false;
-  if (match.setsHistory.length >= 3) {
-    const first = match.setsHistory[0];
-    const second = match.setsHistory[1];
-    if (first.winner !== winnerSide && second.winner !== winnerSide) {
-      lostFirstTwo = true;
+  if (sportId === 'ea-fc') {
+    const historyToCheck =
+      match.setsHistory.length > 0
+        ? match.setsHistory
+        : [
+            {
+              setNumber: 1,
+              scoreA: match.currentSetScoreA,
+              scoreB: match.currentSetScoreB,
+              winner: winnerSide,
+            },
+          ];
+
+    for (const game of historyToCheck) {
+      if (game.winner !== winnerSide) continue;
+      const wGoals = winnerSide === 'A' ? game.scoreA : game.scoreB;
+      const lGoals = winnerSide === 'A' ? game.scoreB : game.scoreA;
+
+      if (wGoals - lGoals >= 5) {
+        earned.add('goleada');
+      }
+      if (lGoals === 0 && wGoals >= 1) {
+        earned.add('muralha_fc');
+      }
+    }
+  } else if (sportId === 'billiards') {
+    const winnerFrames = winnerSide === 'A' ? match.setsWonA : match.setsWonB;
+    const loserFrames = winnerSide === 'A' ? match.setsWonB : match.setsWonA;
+    if (loserFrames === 0 && winnerFrames >= 2) {
+      earned.add('tacada_limpa');
+    }
+  } else {
+    // Table tennis
+    let lostFirstTwo = false;
+    if (match.setsHistory.length >= 3) {
+      const first = match.setsHistory[0];
+      const second = match.setsHistory[1];
+      if (first.winner !== winnerSide && second.winner !== winnerSide) {
+        lostFirstTwo = true;
+      }
+    }
+
+    for (const s of match.setsHistory) {
+      if (s.winner !== winnerSide) continue;
+      const wPts = winnerSide === 'A' ? s.scoreA : s.scoreB;
+      const lPts = winnerSide === 'A' ? s.scoreB : s.scoreA;
+
+      if (wPts === rules.pointsPerSet && lPts === 0) {
+        earned.add('muralha');
+      }
+      if (
+        rules.winByTwo &&
+        wPts >= rules.pointsPerSet + 3 &&
+        lPts >= rules.pointsPerSet + 1
+      ) {
+        earned.add('sobrevivente_deuce');
+      }
+    }
+
+    const savedMps =
+      winnerSide === 'A' ? match.savedMatchPointsA : match.savedMatchPointsB;
+    if (lostFirstTwo || savedMps >= 2) {
+      earned.add('fenix');
     }
   }
 
-  for (const s of match.setsHistory) {
-    if (s.winner !== winnerSide) continue;
-    const wPts = winnerSide === 'A' ? s.scoreA : s.scoreB;
-    const lPts = winnerSide === 'A' ? s.scoreB : s.scoreA;
-
-    if (wPts === rules.pointsPerSet && lPts === 0) {
-      earned.add('muralha');
-    }
-    if (
-      rules.winByTwo &&
-      wPts >= rules.pointsPerSet + 3 &&
-      lPts >= rules.pointsPerSet + 1
-    ) {
-      earned.add('sobrevivente_deuce');
-    }
-  }
-
-  // Fênix: 0-2 comeback OR saved 2+ match points
-  const savedMps =
-    winnerSide === 'A' ? match.savedMatchPointsA : match.savedMatchPointsB;
-  if (lostFirstTwo || savedMps >= 2) {
-    earned.add('fenix');
-  }
-
-  // Rei da Mesa & Imbatível on Tournament Final
   if (isTournamentFinal) {
     earned.add('rei_da_mesa');
     if (winnerPlayer.stats.losses === 0) {

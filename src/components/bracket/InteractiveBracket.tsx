@@ -574,6 +574,45 @@ export function InteractiveBracket({
           {/* SECTION A: GROUPS / ROUND ROBIN STANDINGS & MATCH LIST */}
           {groupOrRrMatches.length > 0 && (
             <section className="space-y-5">
+              {/* Prominent Editorial Banner when all Group matches are completed */}
+              {canGeneratePlayoffs && !readOnly && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-2xl bg-[#171619] border border-[#D9A773] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_28px_rgba(217,167,115,0.14)]"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#D9A773]/15 border border-[#D9A773]/50 text-[#D9A773] flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5 shrink-0" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D9A773]">
+                        Fase de Grupos 100% Concluída
+                      </p>
+                      <h3 className="font-editorial text-base font-extrabold text-[#F4EFE6]">
+                        Classificados prontos para o cruzamento eliminatório (1º A × 2º B)
+                      </h3>
+                      <p className="text-xs text-[#8E8985] mt-0.5">
+                        Os 2 melhores de cada grupo avançam automaticamente para a chave de Mata-Mata.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={generatingPlayoffs}
+                    onClick={handleGeneratePlayoffs}
+                    className="min-h-[46px] px-5 rounded-xl bg-[#D9A773] text-[#0D0D0F] font-editorial text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 whitespace-nowrap shrink-0 transition"
+                  >
+                    <Trophy className="w-4 h-4 shrink-0" />
+                    <span>
+                      {generatingPlayoffs
+                        ? 'Gerando Playoffs...'
+                        : 'Avançar Classificados para o Mata-Mata'}
+                    </span>
+                  </button>
+                </motion.div>
+              )}
+
               {/* Group selector pills (only if multiple groups) */}
               {groupNames.length > 1 && (
                 <div className="flex flex-wrap items-center gap-2">

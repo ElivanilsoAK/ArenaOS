@@ -87,11 +87,13 @@ export function EditorialImage({
   alt,
   className = '',
   fallbackTitle,
+  priority = false,
 }: {
   src: string;
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -116,6 +118,9 @@ export function EditorialImage({
     <img
       src={src}
       alt={alt}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={priority ? 'high' : 'auto'}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

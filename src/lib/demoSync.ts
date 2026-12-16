@@ -1,4 +1,4 @@
-import type { ChampionshipStatus } from '../types/arena';
+import type { ChampionshipStatus, RulesConfig } from '../types/arena';
 import type { Match } from '../types/match';
 import type { Player } from '../types/player';
 
@@ -9,6 +9,13 @@ export type DemoSyncMessage =
   | { type: 'MATCHES_UPDATED'; matches: Match[]; senderId: string }
   | { type: 'FEATURED_MATCH_UPDATED'; featuredMatchId: string; senderId: string }
   | { type: 'CHAMPIONSHIP_STATUS_UPDATED'; status: ChampionshipStatus; senderId: string }
+  | {
+      type: 'SPORT_PRESET_UPDATED';
+      sportId: string;
+      presetId: string;
+      rulesConfig: RulesConfig;
+      senderId: string;
+    }
   | { type: 'REQUEST_SYNC'; senderId: string };
 
 const TAB_SENDER_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -37,6 +44,12 @@ export function postDemoSync(
     | { type: 'MATCHES_UPDATED'; matches: Match[] }
     | { type: 'FEATURED_MATCH_UPDATED'; featuredMatchId: string }
     | { type: 'CHAMPIONSHIP_STATUS_UPDATED'; status: ChampionshipStatus }
+    | {
+        type: 'SPORT_PRESET_UPDATED';
+        sportId: string;
+        presetId: string;
+        rulesConfig: RulesConfig;
+      }
     | { type: 'REQUEST_SYNC' }
 ): void {
   const ch = getChannel();

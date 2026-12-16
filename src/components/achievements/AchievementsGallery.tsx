@@ -1,21 +1,29 @@
 import React from 'react';
 import { Award, Sparkles } from 'lucide-react';
-import { ACHIEVEMENTS_CATALOG, RARITY_THEMES } from '../../lib/achievementsCatalog';
+import {
+  ACHIEVEMENTS_CATALOG,
+  getAchievementsBySport,
+  RARITY_THEMES,
+} from '../../lib/achievementsCatalog';
 import type { AchievementDefinition } from '../../types/achievement';
 import type { Player } from '../../types/player';
 import { AchievementIcon } from './AchievementBadge';
 
 interface AchievementsGalleryProps {
   players: Player[];
+  sportId?: string;
   onSelectPlayer?: (player: Player) => void;
   onTriggerTestUnlock?: (achievement: AchievementDefinition) => void;
 }
 
 export function AchievementsGallery({
   players,
+  sportId,
   onSelectPlayer,
   onTriggerTestUnlock,
 }: AchievementsGalleryProps) {
+  const catalog = sportId ? getAchievementsBySport(sportId) : ACHIEVEMENTS_CATALOG;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#171619] border border-[#2A282D] rounded-2xl p-5 min-w-0">
@@ -25,14 +33,14 @@ export function AchievementsGallery({
             <span>Galeria de Conquistas Colecionáveis</span>
           </p>
           <h2 className="font-editorial text-lg font-bold text-[#F4EFE6] truncate">
-            Hall de Honra da Arena ({ACHIEVEMENTS_CATALOG.length} Selos)
+            Hall de Honra da Arena ({catalog.length} Selos)
           </h2>
         </div>
 
         {onTriggerTestUnlock && (
           <button
             type="button"
-            onClick={() => onTriggerTestUnlock(ACHIEVEMENTS_CATALOG[0])}
+            onClick={() => onTriggerTestUnlock(catalog[0] ?? ACHIEVEMENTS_CATALOG[0])}
             className="min-h-[44px] px-4 rounded-xl border border-[#D9A773]/60 bg-[#0D0D0F] text-xs font-semibold text-[#D9A773] hover:bg-[#D9A773] hover:text-[#0D0D0F] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
@@ -42,7 +50,7 @@ export function AchievementsGallery({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {ACHIEVEMENTS_CATALOG.map((ach) => {
+        {catalog.map((ach) => {
           const theme = RARITY_THEMES[ach.rarity];
           const holders = players.filter((p) =>
             p.unlockedAchievements.some((u) => u.achievementId === ach.id)

@@ -78,7 +78,7 @@ service cloud.firestore {
           'deuceServesPerTurn',
           'switchSidesOnDecidingSetAt'
         ])
-        && rules.pointsPerSet is int && rules.pointsPerSet >= 3 && rules.pointsPerSet <= 50
+        && rules.pointsPerSet is int && rules.pointsPerSet >= 1 && rules.pointsPerSet <= 150
         && rules.bestOfSets is int && rules.bestOfSets >= 1 && rules.bestOfSets <= 9
         && rules.winByTwo is bool
         && rules.servesPerTurn is int && rules.servesPerTurn >= 1 && rules.servesPerTurn <= 10
@@ -304,12 +304,13 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tablesCount', 'updatedAt'])
           || (
             existing().status != 'completed'
             && (
               incoming().diff(existing()).affectedKeys().hasOnly(['name', 'rulesConfig', 'format', 'tablesCount', 'isPublic', 'updatedAt'])
               || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'featuredMatchId', 'updatedAt'])
-              || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
               || incoming().diff(existing()).affectedKeys().hasOnly(['featuredMatchId', 'updatedAt'])
             )
           )

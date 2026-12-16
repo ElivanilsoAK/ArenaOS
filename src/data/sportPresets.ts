@@ -22,6 +22,20 @@ export const SPORT_PRESETS: SportPreset[] = [
     isActive: true,
     description:
       'Regras oficiais ITTF com controle automático de saque, vai a 2, troca de lado no set decisivo e placar em tempo real.',
+    ui: {
+      unitLabel: 'PONTOS',
+      unitSingular: 'PONTO',
+      unitShort: 'pts',
+      periodLabel: 'SET',
+      periodPlural: 'SETS',
+      hasServeIndicator: true,
+      serveActiveLabel: 'NO SAQUE',
+      serveIdleLabel: 'RECEBENDO',
+      supportsSideSwap: true,
+      manualMatchFinish: false,
+      venueUnitLabel: 'Mesa',
+      venueUnitPlural: 'Mesas',
+    },
     defaultRules: {
       pointsPerSet: 11,
       bestOfSets: 5,
@@ -87,21 +101,162 @@ export const SPORT_PRESETS: SportPreset[] = [
   },
   {
     id: 'billiards',
-    name: 'Sinuca',
+    name: 'Sinuca / Bilhar',
     slug: 'sinuca',
     icon: 'billiards',
-    isActive: false,
-    comingSoon: true,
-    description: 'Módulo desacoplado pronto para frames, tacadas máximas e handicap.',
+    isActive: true,
+    comingSoon: false,
+    description:
+      'Disputa por Frames (MD3, MD5 ou MD7) com vitória direta por frame ou pontuação corrida e alternância automática da tacada inicial.',
+    ui: {
+      unitLabel: 'FRAMES',
+      unitSingular: 'FRAME',
+      unitShort: 'frames',
+      periodLabel: 'FRAME',
+      periodPlural: 'FRAMES',
+      hasServeIndicator: true,
+      serveActiveLabel: 'NA TACADA',
+      serveIdleLabel: 'AGUARDANDO',
+      supportsSideSwap: false,
+      manualMatchFinish: false,
+      venueUnitLabel: 'Mesa',
+      venueUnitPlural: 'Mesas',
+    },
     defaultRules: {
-      pointsPerSet: 8,
+      pointsPerSet: 1,
       bestOfSets: 5,
       winByTwo: false,
       servesPerTurn: 1,
       deuceServesPerTurn: 1,
       switchSidesOnDecidingSetAt: 0,
     },
-    rulePresets: [],
+    rulePresets: [
+      {
+        id: 'snooker-direct-md5',
+        label: 'Direto por Frame (MD5)',
+        subtitle: 'Vitória direta por frame (+1 Frame) · Quem fizer 3 vence',
+        rules: {
+          pointsPerSet: 1,
+          bestOfSets: 5,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+      {
+        id: 'snooker-direct-md3',
+        label: 'Rápido por Frame (MD3)',
+        subtitle: 'Melhor de 3 frames · Alternância automática da tacada inicial',
+        rules: {
+          pointsPerSet: 1,
+          bestOfSets: 3,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+      {
+        id: 'snooker-direct-md7',
+        label: 'Finais por Frame (MD7)',
+        subtitle: 'Melhor de 7 frames · Formato de grande decisão',
+        rules: {
+          pointsPerSet: 1,
+          bestOfSets: 7,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+      {
+        id: 'snooker-points-md5',
+        label: 'Pontos no Frame (50 pts · MD5)',
+        subtitle: 'Contagem de pontos por frame até 50 · Melhor de 5 frames',
+        rules: {
+          pointsPerSet: 50,
+          bestOfSets: 5,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+    ],
+  },
+  {
+    id: 'ea-fc',
+    name: 'EA FC / FIFA',
+    slug: 'ea-fc',
+    icon: 'ea-fc',
+    isActive: true,
+    comingSoon: false,
+    description:
+      'Futebol Virtual com placar em Gols, encerramento manual com suporte a Prorrogação/Pênaltis e conquistas de Goleada e Baliza Zero.',
+    ui: {
+      unitLabel: 'GOLS',
+      unitSingular: 'GOL',
+      unitShort: 'gols',
+      periodLabel: 'TEMPO',
+      periodPlural: 'TEMPOS',
+      hasServeIndicator: false,
+      serveActiveLabel: '',
+      serveIdleLabel: '',
+      supportsSideSwap: false,
+      manualMatchFinish: true,
+      venueUnitLabel: 'Console',
+      venueUnitPlural: 'Consoles',
+    },
+    defaultRules: {
+      pointsPerSet: 99,
+      bestOfSets: 1,
+      winByTwo: false,
+      servesPerTurn: 1,
+      deuceServesPerTurn: 1,
+      switchSidesOnDecidingSetAt: 0,
+    },
+    rulePresets: [
+      {
+        id: 'eafc-single-match',
+        label: 'Partida Única (Gols + Pênaltis)',
+        subtitle: 'Placar aberto de gols · Encerramento manual ou decisão nos pênaltis',
+        rules: {
+          pointsPerSet: 99,
+          bestOfSets: 1,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+      {
+        id: 'eafc-ida-volta',
+        label: 'Ida e Volta (MD3 Jogos)',
+        subtitle: 'Série de partidas em gols · Encerramento manual por confronto',
+        rules: {
+          pointsPerSet: 99,
+          bestOfSets: 3,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+      {
+        id: 'eafc-golden-goal',
+        label: 'Gol de Ouro (Primeiro a 3)',
+        subtitle: 'Modo relâmpago · Quem marcar 3 gols primeiro fecha a partida',
+        rules: {
+          pointsPerSet: 3,
+          bestOfSets: 1,
+          winByTwo: false,
+          servesPerTurn: 1,
+          deuceServesPerTurn: 1,
+          switchSidesOnDecidingSetAt: 0,
+        },
+      },
+    ],
   },
   {
     id: 'beach-tennis',
@@ -111,6 +266,19 @@ export const SPORT_PRESETS: SportPreset[] = [
     isActive: false,
     comingSoon: true,
     description: 'Módulo futuro para games sem vantagem, super tie-break e duplas.',
+    ui: {
+      unitLabel: 'GAMES',
+      unitSingular: 'GAME',
+      unitShort: 'games',
+      periodLabel: 'SET',
+      periodPlural: 'SETS',
+      hasServeIndicator: true,
+      serveActiveLabel: 'NO SAQUE',
+      serveIdleLabel: 'RECEBENDO',
+      supportsSideSwap: true,
+      venueUnitLabel: 'Quadra',
+      venueUnitPlural: 'Quadras',
+    },
     defaultRules: {
       pointsPerSet: 6,
       bestOfSets: 3,
@@ -129,6 +297,19 @@ export const SPORT_PRESETS: SportPreset[] = [
     isActive: false,
     comingSoon: true,
     description: 'Módulo futuro para sistema suíço, tie-break Buchholz e relógio.',
+    ui: {
+      unitLabel: 'PONTOS',
+      unitSingular: 'PONTO',
+      unitShort: 'pts',
+      periodLabel: 'RODADA',
+      periodPlural: 'RODADAS',
+      hasServeIndicator: false,
+      serveActiveLabel: '',
+      serveIdleLabel: '',
+      supportsSideSwap: false,
+      venueUnitLabel: 'Tabuleiro',
+      venueUnitPlural: 'Tabuleiros',
+    },
     defaultRules: {
       pointsPerSet: 1,
       bestOfSets: 3,
@@ -139,7 +320,58 @@ export const SPORT_PRESETS: SportPreset[] = [
     },
     rulePresets: [],
   },
+  {
+    id: 'padel',
+    name: 'Padel',
+    slug: 'padel',
+    icon: 'padel',
+    isActive: false,
+    comingSoon: true,
+    description: 'Módulo futuro para ponto de ouro, tie-break em 7 e ranking de duplas.',
+    ui: {
+      unitLabel: 'GAMES',
+      unitSingular: 'GAME',
+      unitShort: 'games',
+      periodLabel: 'SET',
+      periodPlural: 'SETS',
+      hasServeIndicator: true,
+      serveActiveLabel: 'NO SAQUE',
+      serveIdleLabel: 'RECEBENDO',
+      supportsSideSwap: true,
+      venueUnitLabel: 'Quadra',
+      venueUnitPlural: 'Quadras',
+    },
+    defaultRules: {
+      pointsPerSet: 6,
+      bestOfSets: 3,
+      winByTwo: true,
+      servesPerTurn: 1,
+      deuceServesPerTurn: 1,
+      switchSidesOnDecidingSetAt: 0,
+    },
+    rulePresets: [],
+  },
 ];
+
+export function getSportPreset(sportId: string): SportPreset {
+  return SPORT_PRESETS.find((s) => s.id === sportId) ?? SPORT_PRESETS[0];
+}
+
+export function getRulesSummaryLabel(sportId: string, rules: Championship['rulesConfig']): string {
+  if (sportId === 'billiards') {
+    return rules.pointsPerSet === 1
+      ? `MD${rules.bestOfSets} Frames · Direto`
+      : `MD${rules.bestOfSets} Frames · ${rules.pointsPerSet} pts`;
+  }
+  if (sportId === 'ea-fc') {
+    return rules.pointsPerSet >= 50
+      ? rules.bestOfSets === 1
+        ? 'Partida Única · Gols'
+        : `Série MD${rules.bestOfSets} · Gols`
+      : `Gol de Ouro · ${rules.pointsPerSet} gols`;
+  }
+  return `MD${rules.bestOfSets} · ${rules.pointsPerSet} pts`;
+}
 
 export const FORMAT_OPTIONS: {
   id: ChampionshipFormat;
