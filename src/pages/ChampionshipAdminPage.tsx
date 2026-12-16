@@ -53,9 +53,9 @@ import type { Match } from '../types/match';
 import type { Player } from '../types/player';
 import {
   ArenaWordmark,
-  ConnectionIndicator,
   SoundToggleButton,
 } from '../components/ArenaPrimitives';
+import { ConnectionStatusPill } from '../components/ConnectionStatusPill';
 import { ShareLinksModal } from '../components/ShareLinksModal';
 import { CloneChampionshipModal } from '../components/CloneChampionshipModal';
 import { ChampionshipSummaryModal } from '../components/ChampionshipSummaryModal';
@@ -74,7 +74,7 @@ export function ChampionshipAdminPage() {
   const { slug = '' } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, authReady, connectionStatus, setConnectionStatus, muted, toggleMute } =
+  const { user, authReady, setConnectionStatus, muted, toggleMute } =
     useFirebase();
   const { pushToast } = useToast();
 
@@ -111,6 +111,12 @@ export function ChampionshipAdminPage() {
   const [savingDetails, setSavingDetails] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState('');
   const [deletingChamp, setDeletingChamp] = useState(false);
+
+  useEffect(() => {
+    document.title = championship
+      ? `ARENA OS | ${championship.name} — Gestão`
+      : 'ARENA OS | Gestão de Torneios';
+  }, [championship]);
 
   useEffect(() => {
     if (!championship) return;
@@ -475,7 +481,7 @@ export function ChampionshipAdminPage() {
           </Link>
 
           <div className="px-1 flex items-center justify-between gap-2">
-            <ConnectionIndicator status={connectionStatus} />
+            <ConnectionStatusPill variant="umpire" compact className="rounded-lg" />
             <SoundToggleButton muted={muted} onToggle={toggleMute} />
           </div>
         </div>
@@ -548,6 +554,9 @@ export function ChampionshipAdminPage() {
                   <h1 className="font-editorial text-xl sm:text-2xl font-extrabold text-[#F4EFE6] safe-text-clamp">
                     {championship.name}
                   </h1>
+                  <div className="pt-1">
+                    <ConnectionStatusPill variant="umpire" className="rounded-xl" />
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">

@@ -36,9 +36,10 @@ import type { Match } from '../types/match';
 import type { Player } from '../types/player';
 import {
   ArenaWordmark,
-  ConnectionIndicator,
   SoundToggleButton,
 } from '../components/ArenaPrimitives';
+import { ConnectionStatusPill } from '../components/ConnectionStatusPill';
+import { InstallPwaBanner } from '../components/InstallPwaBanner';
 import { PlayerCard } from '../components/players/PlayerCard';
 import { PlayerDetailModal } from '../components/players/PlayerDetailModal';
 import { AchievementsGallery } from '../components/achievements/AchievementsGallery';
@@ -63,7 +64,7 @@ const AUTO_CYCLE_SECONDS = 15;
 
 export function LiveSpectatorPage() {
   const { slug = '' } = useParams();
-  const { connectionStatus, setConnectionStatus, muted, toggleMute } = useFirebase();
+  const { setConnectionStatus, muted, toggleMute } = useFirebase();
   const { pushToast } = useToast();
 
   const isDemo = slug === QA_DEMO_SLUG;
@@ -84,6 +85,12 @@ export function LiveSpectatorPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [unlockEvent, setUnlockEvent] = useState<AchievementUnlockEvent | null>(null);
+
+  useEffect(() => {
+    document.title = championship
+      ? `ARENA OS | ${championship.name} — Ao Vivo`
+      : 'ARENA OS | Transmissão Ao Vivo';
+  }, [championship]);
 
   // 1. Public Championship Subscription (Zero Login Required) + BroadcastChannel Demo QA Sync
   useEffect(() => {
@@ -554,7 +561,7 @@ export function LiveSpectatorPage() {
             </button>
 
             <div className="hidden lg:flex">
-              <ConnectionIndicator status={connectionStatus} />
+              <ConnectionStatusPill variant="spectator" className="rounded-xl" />
             </div>
 
             {/* Spectator Audio Controller */}
@@ -621,9 +628,14 @@ export function LiveSpectatorPage() {
                   )}
                 </div>
 
-                <h1 className="font-editorial text-xl sm:text-2xl font-extrabold text-[#F4EFE6] safe-text-clamp">
-                  {championship.name}
-                </h1>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-editorial text-xl sm:text-2xl font-extrabold text-[#F4EFE6] safe-text-clamp">
+                    {championship.name}
+                  </h1>
+                  <div className="lg:hidden">
+                    <ConnectionStatusPill variant="spectator" compact className="rounded-lg" />
+                  </div>
+                </div>
               </div>
 
               {/* Desktop Segmented Spectator Tabs */}
@@ -919,6 +931,8 @@ export function LiveSpectatorPage() {
                 </div>
               </div>
             )}
+            {/* Discreet PWA Install Prompt for Mobile Spectators */}
+            <InstallPwaBanner compact className="rounded-2xl" />
           </>
         )}
       </main>

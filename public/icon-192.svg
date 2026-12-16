@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" fill="#0D0D0F" />
+  <rect x="16" y="16" width="160" height="160" rx="28" fill="#171619" stroke="#2A282D" stroke-width="4" />
+  <!-- Geometric Kinetic A Monogram (safe-zone padded for maskable & any) -->
+  <path d="M96 42L144 146H122L112 122H80L70 146H48L96 42Z" fill="#F4EFE6" />
+  <path d="M96 72L86 102H106L96 72Z" fill="#0D0D0F" />
+  <!-- Diagonal Kinetic Vermilion Slash + Champagne Gold Orbit Dot -->
+  <path d="M58 124L134 106L138 118L62 136L58 124Z" fill="#FF4D2A" />
+  <circle cx="136" cy="60" r="10" fill="#D9A773" />
+</svg>

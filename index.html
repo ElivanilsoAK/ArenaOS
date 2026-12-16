@@ -3,25 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ARENA OS — Plataforma Multi-Campeonatos em Tempo Real</title>
+    <title>ARENA OS | Plataforma Multi-Campeonatos</title>
     <meta
       name="description"
-      content="Plataforma editorial multi-campeonatos em tempo real para organização, mesa de arbitragem e transmissão ao vivo."
+      content="Plataforma editorial multi-campeonatos em tempo real para organização, console do mesário mobile e transmissão ao vivo no telão."
     />
-    <meta property="og:title" content="ARENA OS — Plataforma Multi-Campeonatos em Tempo Real" />
+    <meta property="og:site_name" content="ARENA OS" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="ARENA OS — Campeonatos Ao Vivo em Tempo Real" />
     <meta
       property="og:description"
-      content="Plataforma editorial multi-campeonatos em tempo real para organização, mesa de arbitragem e transmissão ao vivo."
+      content="Acompanhe placares ponto a ponto, chaveamento interativo, mesas ao vivo e conquistas dos atletas no telão."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/pwa-512x512.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ARENA OS — Campeonatos Ao Vivo em Tempo Real" />
+    <meta
+      name="twitter:description"
+      content="Gestão de torneios, mesário mobile com resiliência offline e telão ao vivo sem login."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
     <meta name="theme-color" content="#0D0D0F" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ARENA OS" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ARENA OS",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web, iOS, Android",
+        "inLanguage": "pt-BR",
+        "description": "Plataforma multi-campeonatos em tempo real com console do mesário mobile, chaveamento interativo e telão ao vivo."
+      }
+    </script>
   </head>
   <body class="bg-[#0D0D0F] text-[#F4EFE6] antialiased selection:bg-[#FF4D2A] selection:text-[#0D0D0F]">
     <div id="root"></div>

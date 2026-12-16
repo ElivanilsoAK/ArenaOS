@@ -5,6 +5,7 @@ import {
   Award,
   CheckCircle2,
   Flame,
+  Keyboard,
   Loader2,
   Minus,
   Radio,
@@ -15,6 +16,7 @@ import {
   Undo2,
   Zap,
 } from 'lucide-react';
+import { useFirebase } from '../../context/FirebaseContext';
 import {
   analyzeMatchState,
   applyCloseManualPeriod,
@@ -72,12 +74,25 @@ export function UmpireConsole({
   onTriggerAchievementOverlay,
 }: UmpireConsoleProps) {
   const { pushToast } = useToast();
+  const { toggleMute } = useFirebase();
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const [finishModalDismissedFor, setFinishModalDismissedFor] = useState<string | null>(null);
   const [manualCloseOpen, setManualCloseOpen] = useState(false);
   const [penaltyWinner, setPenaltyWinner] = useState<MatchSide>('A');
   const [finalizing, setFinalizing] = useState(false);
+  const [keyPressedSide, setKeyPressedSide] = useState<MatchSide | null>(null);
+  const keyFlashTimerRef = useRef<number | null>(null);
+  const keyboardActionsRef = useRef<{
+    enabled: boolean;
+    leftSide: MatchSide;
+    rightSide: MatchSide;
+    supportsSideSwap: boolean;
+    scorePoint: (side: MatchSide) => void;
+    undo: () => void;
+    swapSides: () => void;
+    toggleMute: () => void;
+  } | null>(null);
 
   const sport = useMemo(() => getSportPreset(championship.sportId), [championship.sportId]);
   const ui = sport.ui;
@@ -165,6 +180,74 @@ export function UmpireConsole({
     }
     setManualCloseOpen(false);
   }, [activeMatch?.id, analysis?.matchReadyToFinish]);
+
+  // Desktop keyboard shortcuts listener (S6-T03)
+  useEffect(() => {
+    const triggerKeyFlash = (side: MatchSide) => {
+      setKeyPressedSide(side);
+      if (keyFlashTimerRef.current) {
+        window.clearTimeout(keyFlashTimerRef.current);
+      }
+      keyFlashTimerRef.current = window.setTimeout(() => {
+        setKeyPressedSide(null);
+      }, 180);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const actions = keyboardActionsRef.current;
+      if (!actions || !actions.enabled) return;
+
+      const key = event.key;
+      const lower = key.toLowerCase();
+      const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+
+      if ((event.ctrlKey || event.metaKey) && lower === 'z') {
+        event.preventDefault();
+        actions.undo();
+        return;
+      }
+
+      if (hasModifier) return;
+
+      if (key === 'ArrowLeft' || lower === 'a') {
+        event.preventDefault();
+        triggerKeyFlash(actions.leftSide);
+        actions.scorePoint(actions.leftSide);
+      } else if (key === 'ArrowRight' || lower === 'l') {
+        event.preventDefault();
+        triggerKeyFlash(actions.rightSide);
+        actions.scorePoint(actions.rightSide);
+      } else if (key === 'Backspace') {
+        event.preventDefault();
+        actions.undo();
+      } else if (lower === 's' && actions.supportsSideSwap) {
+        event.preventDefault();
+        actions.swapSides();
+      } else if (lower === 'm') {
+        event.preventDefault();
+        actions.toggleMute();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (keyFlashTimerRef.current) {
+        window.clearTimeout(keyFlashTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!activeMatch || !analysis) {
     return (
@@ -484,6 +567,23 @@ export function UmpireConsole({
   ];
   const orderedPanels =
     ui.supportsSideSwap && activeMatch.sidesSwapped ? [panels[1], panels[0]] : panels;
+
+  keyboardActionsRef.current = {
+    enabled: !isFinished && !showFinishModal && !manualCloseOpen,
+    leftSide: orderedPanels[0].side,
+    rightSide: orderedPanels[1].side,
+    supportsSideSwap: ui.supportsSideSwap,
+    scorePoint: (side) => {
+      void handleScorePoint(side);
+    },
+    undo: () => {
+      void handleUndo();
+    },
+    swapSides: () => {
+      void handleSwapSides();
+    },
+    toggleMute,
+  };
 
   const predictedAchievements = useMemo(() => {
     if (!analysis.matchReadyToFinish || !analysis.leadingWinnerSide) return [];
@@ -823,7 +923,11 @@ export function UmpireConsole({
                   backgroundColor: panel.buttonBg,
                   touchAction: 'manipulation',
                 }}
-                className="w-full min-h-[84px] sm:min-h-[110px] rounded-2xl font-editorial text-base sm:text-xl font-extrabold text-[#0D0D0F] active:scale-[0.97] disabled:opacity-35 transition-transform flex flex-col items-center justify-center select-none shadow-lg"
+                className={`w-full min-h-[84px] sm:min-h-[110px] rounded-2xl font-editorial text-base sm:text-xl font-extrabold text-[#0D0D0F] active:scale-[0.97] disabled:opacity-35 transition-all flex flex-col items-center justify-center select-none shadow-lg ${
+                  keyPressedSide === panel.side
+                    ? 'scale-[0.96] ring-2 ring-[#F4EFE6] brightness-110'
+                    : ''
+                }`}
               >
                 <span>+1 {ui.unitSingular}</span>
               </button>
@@ -952,6 +1056,51 @@ export function UmpireConsole({
               </span>
             ))
           )}
+        </div>
+      </div>
+
+      {/* Desktop Keyboard Shortcuts Discreet Bar (S6-T03) */}
+      <div
+        aria-label="Atalhos de teclado do mesário"
+        className="hidden lg:flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#171619]/70 border border-[#2A282D] px-4 py-2.5 text-[11px] text-[#8E8985]"
+      >
+        <span className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.14em] text-[#D9A773] shrink-0">
+          <Keyboard className="w-3.5 h-3.5 shrink-0" />
+          <span>Atalhos Desktop</span>
+        </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono">
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6]">
+              A / ←
+            </kbd>{' '}
+            +1 Esq
+          </span>
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6]">
+              L / →
+            </kbd>{' '}
+            +1 Dir
+          </span>
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6]">
+              Backspace
+            </kbd>{' '}
+            Desfazer
+          </span>
+          {ui.supportsSideSwap && (
+            <span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6]">
+                S
+              </kbd>{' '}
+              Inverter Lados
+            </span>
+          )}
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6]">
+              M
+            </kbd>{' '}
+            Som
+          </span>
         </div>
       </div>
 

@@ -50,6 +50,10 @@ export function LandingPage() {
   const normalizedPreview = normalizeSlugInput(slugInput);
 
   useEffect(() => {
+    document.title = 'ARENA OS | Plataforma Multi-Campeonatos';
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetchRecentPublicLiveChampionships(4)
       .then((items) => {

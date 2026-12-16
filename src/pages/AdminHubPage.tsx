@@ -55,6 +55,7 @@ import { QuickMatchModal } from '../components/QuickMatchModal';
 import { CloneChampionshipModal } from '../components/CloneChampionshipModal';
 import { ShareLinksModal } from '../components/ShareLinksModal';
 import { LeagueRankingView } from '../components/LeagueRankingView';
+import { InstallPwaBanner } from '../components/InstallPwaBanner';
 import { useToast } from '../components/ToastProvider';
 
 export function AdminHubPage() {
@@ -99,6 +100,10 @@ export function AdminHubPage() {
   const [activeHubView, setActiveHubView] = useState<'tournaments' | 'ranking' | 'sports'>(
     initialHubView
   );
+
+  useEffect(() => {
+    document.title = 'ARENA OS | Gestão de Torneios';
+  }, []);
 
   useEffect(() => {
     if (!authReady) return;
@@ -382,6 +387,8 @@ export function AdminHubPage() {
       {/* Main Content Workspace */}
       <main className="flex-1 min-w-0 pb-24 lg:pb-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-8">
+          <InstallPwaBanner />
+
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 min-w-0">
             <div className="min-w-0 space-y-1">

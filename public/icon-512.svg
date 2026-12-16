@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#0D0D0F" />
+  <rect x="44" y="44" width="424" height="424" rx="76" fill="#171619" stroke="#2A282D" stroke-width="10" />
+  <!-- Subtle architectural grid lines -->
+  <line x1="128" y1="44" x2="128" y2="468" stroke="#2A282D" stroke-width="2" opacity="0.45" />
+  <line x1="384" y1="44" x2="384" y2="468" stroke="#2A282D" stroke-width="2" opacity="0.45" />
+  <line x1="44" y1="256" x2="468" y2="256" stroke="#2A282D" stroke-width="2" opacity="0.45" />
+  <!-- Geometric Kinetic A Monogram (safe-zone padded for maskable & any) -->
+  <path d="M256 112L384 388H326L298 324H214L186 388H128L256 112Z" fill="#F4EFE6" />
+  <path d="M256 192L230 270H282L256 192Z" fill="#0D0D0F" />
+  <!-- Diagonal Kinetic Vermilion Slash + Champagne Gold Orbit Dot -->
+  <path d="M154 330L358 282L368 314L164 362L154 330Z" fill="#FF4D2A" />
+  <circle cx="364" cy="160" r="26" fill="#D9A773" />
+</svg>
