@@ -399,7 +399,7 @@ export function AdminHubPage() {
       </header>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 min-w-0 pb-24 lg:pb-12">
+      <main className={`flex-1 min-w-0 ${user ? 'pb-24 lg:pb-12' : 'pb-12'}`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-8">
           <InstallPwaBanner />
 
@@ -413,7 +413,7 @@ export function AdminHubPage() {
                     ? 'Consolidação Entre Edições · Hall da Fama'
                     : 'Modalidades Disponíveis'}
               </p>
-              <h1 className="font-editorial text-2xl sm:text-3xl font-extrabold text-[#F4EFE6] truncate">
+              <h1 className="font-editorial text-xl sm:text-3xl font-extrabold text-[#F4EFE6] leading-tight break-normal">
                 {activeHubView === 'tournaments'
                   ? 'Seus Campeonatos'
                   : activeHubView === 'ranking'
@@ -858,67 +858,67 @@ export function AdminHubPage() {
         </div>
       </main>
 
-      {/* Mobile Fixed Bottom Navigation Bar (Agente 6: pb-safe, >= 44px touch targets) */}
-      <nav
-        aria-label="Navegação inferior"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-[30] bg-[#171619]/95 backdrop-blur-md border-t border-[#2A282D] pb-safe"
-      >
-        <div className="grid grid-cols-4 h-16 items-center">
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              setActiveHubView('tournaments');
-            }}
-            className={`h-full flex flex-col items-center justify-center gap-1 ${
-              activeHubView === 'tournaments' ? 'text-[#FF4D2A]' : 'text-[#8E8985]'
-            }`}
-          >
-            <LayoutGrid className="w-5 h-5 shrink-0" />
-            <span className="text-[10px] font-medium whitespace-nowrap">Torneios</span>
-          </button>
+      {/* Mobile Fixed Bottom Navigation Bar (only rendered when authenticated to avoid accidental Google login triggers) */}
+      {user && (
+        <nav
+          aria-label="Navegação inferior"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-[30] bg-[#171619]/95 backdrop-blur-md border-t border-[#2A282D] pb-safe"
+        >
+          <div className="grid grid-cols-4 h-16 items-center">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setActiveHubView('tournaments');
+              }}
+              className={`h-full flex flex-col items-center justify-center gap-1 ${
+                activeHubView === 'tournaments' ? 'text-[#FF4D2A]' : 'text-[#8E8985]'
+              }`}
+            >
+              <LayoutGrid className="w-5 h-5 shrink-0" />
+              <span className="text-[10px] font-medium whitespace-nowrap">Torneios</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              if (user) setWizardOpen(true);
-              else loginWithGoogle();
-            }}
-            className="h-full flex flex-col items-center justify-center gap-1 text-[#F4EFE6]"
-          >
-            <Plus className="w-5 h-5 text-[#FF4D2A] shrink-0" />
-            <span className="text-[10px] font-medium whitespace-nowrap">Criar</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setWizardOpen(true);
+              }}
+              className="h-full flex flex-col items-center justify-center gap-1 text-[#F4EFE6]"
+            >
+              <Plus className="w-5 h-5 text-[#FF4D2A] shrink-0" />
+              <span className="text-[10px] font-medium whitespace-nowrap">Criar</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              setActiveHubView('ranking');
-            }}
-            className={`h-full flex flex-col items-center justify-center gap-1 ${
-              activeHubView === 'ranking' ? 'text-[#D9A773]' : 'text-[#8E8985]'
-            }`}
-          >
-            <Crown className="w-5 h-5 shrink-0" />
-            <span className="text-[10px] font-medium whitespace-nowrap">Liga</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setActiveHubView('ranking');
+              }}
+              className={`h-full flex flex-col items-center justify-center gap-1 ${
+                activeHubView === 'ranking' ? 'text-[#D9A773]' : 'text-[#8E8985]'
+              }`}
+            >
+              <Crown className="w-5 h-5 shrink-0" />
+              <span className="text-[10px] font-medium whitespace-nowrap">Liga</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              if (user) setQuickMatchOpen(true);
-              else loginWithGoogle();
-            }}
-            className="h-full flex flex-col items-center justify-center gap-1 text-[#8E8985] hover:text-[#F4EFE6]"
-          >
-            <Swords className="w-5 h-5 text-[#D9A773] shrink-0" />
-            <span className="text-[10px] font-medium whitespace-nowrap">X1</span>
-          </button>
-        </div>
-      </nav>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setQuickMatchOpen(true);
+              }}
+              className="h-full flex flex-col items-center justify-center gap-1 text-[#8E8985] hover:text-[#F4EFE6]"
+            >
+              <Swords className="w-5 h-5 text-[#D9A773] shrink-0" />
+              <span className="text-[10px] font-medium whitespace-nowrap">X1</span>
+            </button>
+          </div>
+        </nav>
+      )}
 
       {/* Modals */}
       {user && (

@@ -75,6 +75,17 @@ export function AnimatedDrawModal({
     };
   }, [open, sortedBySeed]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, saving, onClose]);
+
   const previewMatches = useMemo(() => {
     if (orderedPlayers.length < 2) return [];
     return generateChampionshipMatches({
@@ -182,6 +193,9 @@ export function AnimatedDrawModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="animated-draw-title"
           className="fixed inset-0 z-[50] bg-[#0D0D0F]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={onClose}
         >
@@ -199,7 +213,10 @@ export function AnimatedDrawModal({
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FF4D2A]">
                   Sorteio Oficial · {formatLabel}
                 </p>
-                <h2 className="font-editorial text-lg sm:text-xl font-extrabold text-[#F4EFE6] truncate">
+                <h2
+                  id="animated-draw-title"
+                  className="font-editorial text-lg sm:text-xl font-extrabold text-[#F4EFE6] truncate"
+                >
                   Gerador Animado de Confrontos
                 </h2>
               </div>

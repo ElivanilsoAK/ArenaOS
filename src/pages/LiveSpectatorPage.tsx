@@ -571,7 +571,7 @@ export function LiveSpectatorPage() {
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
               title="Tela Cheia (TV / Projetor)"
-              className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-[#171619] border border-[#2A282D] hover:border-[#D9A773] text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#171619] border border-[#2A282D] hover:border-[#D9A773] text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
             >
               {isFullscreen ? (
                 <Minimize2 className="w-4 h-4 shrink-0" />
@@ -591,7 +591,7 @@ export function LiveSpectatorPage() {
       </header>
 
       {/* Main Spectator Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-7 pb-24 lg:pb-12 space-y-6">
+      <main className="flex-1 max-w-7xl 2xl:max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-12 space-y-6">
         {loading ? (
           <div className="h-96 rounded-3xl bg-[#171619] border border-[#2A282D] animate-pulse" />
         ) : !championship ? (
@@ -1008,6 +1008,9 @@ export function LiveSpectatorPage() {
       {/* Read-Only 3D Player Detail Modal */}
       <PlayerDetailModal
         player={selectedPlayer}
+        matches={matches}
+        players={players}
+        sportId={championship?.sportId}
         onClose={() => setSelectedPlayer(null)}
         readOnly
       />

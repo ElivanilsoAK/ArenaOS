@@ -215,8 +215,8 @@ export function LandingPage() {
                 </div>
 
                 <h1
-                  className="font-editorial font-extrabold text-[#F4EFE6] tracking-tight leading-[1.05] break-words"
-                  style={{ fontSize: 'clamp(1.62rem, 3.4vw, 3.35rem)' }}
+                  className="font-editorial font-extrabold text-[#F4EFE6] tracking-tight leading-[1.06] break-normal text-balance"
+                  style={{ fontSize: 'clamp(1.4rem, 3.4vw, 3.35rem)' }}
                 >
                   Direção editorial para campeonatos ao vivo.
                 </h1>
@@ -338,7 +338,7 @@ export function LandingPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
               {/* Direct Slug Entry Card */}
-              <div className="lg:col-span-5 bg-[#171619] border border-[#2A282D] rounded-2xl p-6 space-y-5 min-w-0">
+              <div className="lg:col-span-5 bg-[#171619] border border-[#2A282D] rounded-2xl p-4 sm:p-6 space-y-5 min-w-0">
                 <div className="space-y-1.5">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-[#FF4D2A] inline-flex items-center gap-1.5">
                     <Radio className="w-3.5 h-3.5 shrink-0" />
@@ -385,14 +385,16 @@ export function LandingPage() {
                   <button
                     type="submit"
                     disabled={checkingSlug}
-                    className="w-full min-h-[48px] px-5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-editorial text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-60 transition whitespace-nowrap"
+                    className="w-full min-h-[48px] px-3 sm:px-5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-editorial text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-60 transition min-w-0 max-w-full"
                   >
                     {checkingSlug ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                     ) : (
                       <Tv className="w-4 h-4 shrink-0" />
                     )}
-                    <span>{checkingSlug ? 'Buscando Transmissão...' : 'Acompanhar Ao Vivo'}</span>
+                    <span className="truncate">
+                      {checkingSlug ? 'Buscando Transmissão...' : 'Acompanhar Ao Vivo'}
+                    </span>
                   </button>
                 </form>
 

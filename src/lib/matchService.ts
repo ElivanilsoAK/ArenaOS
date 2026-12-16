@@ -20,7 +20,7 @@ import {
 } from './playerService';
 import { evaluateMatchAchievements } from './rulesEngine';
 import { createInitialQaStressMatches } from '../data/sportPresets';
-import type { Championship } from '../types/arena';
+import type { Championship, RulesConfig } from '../types/arena';
 import type { Match, MatchSide } from '../types/match';
 import type { Player } from '../types/player';
 
@@ -109,6 +109,102 @@ if (typeof window !== 'undefined') {
 
 export function resetDemoQaMatches() {
   demoMatchesState = createInitialQaStressMatches();
+  emitDemoMatches(true);
+}
+
+/**
+ * Resets in-progress live demo matches to a valid, active scoreboard compatible
+ * with the newly selected sport & rules when toggling modalities in simulator mode.
+ */
+export function normalizeDemoMatchesForSport(sportId: string, rulesConfig: RulesConfig) {
+  const setsToWin = Math.ceil(Math.max(1, rulesConfig.bestOfSets) / 2);
+  let liveIndex = 0;
+
+  demoMatchesState = demoMatchesState.map((m) => {
+    if (m.status !== 'live') return m;
+    const isPrimary = liveIndex === 0;
+    liveIndex += 1;
+
+    if (sportId === 'ea-fc') {
+      return {
+        ...m,
+        setsWonA: 0,
+        setsWonB: 0,
+        setsHistory: [],
+        currentSetScoreA: isPrimary ? 2 : 1,
+        currentSetScoreB: isPrimary ? 1 : 1,
+        sidesSwapped: false,
+        sideSwapPending: false,
+        winnerId: null,
+        momentumStreak: { player: null, count: 0 },
+        savedMatchPointsA: 0,
+        savedMatchPointsB: 0,
+        eventLog: [],
+      };
+    }
+
+    if (sportId === 'billiards') {
+      const targetFrames = Math.max(0, Math.min(1, setsToWin - 1));
+      const frameHistory =
+        targetFrames >= 1
+          ? [
+              { setNumber: 1, scoreA: 1, scoreB: 0, winner: 'A' as const },
+              { setNumber: 2, scoreA: 0, scoreB: 1, winner: 'B' as const },
+            ]
+          : [];
+      return {
+        ...m,
+        setsWonA: targetFrames,
+        setsWonB: targetFrames,
+        setsHistory: frameHistory,
+        currentSetScoreA: 0,
+        currentSetScoreB: 0,
+        sidesSwapped: false,
+        sideSwapPending: false,
+        winnerId: null,
+        momentumStreak: { player: null, count: 0 },
+        savedMatchPointsA: 0,
+        savedMatchPointsB: 0,
+        eventLog: [],
+      };
+    }
+
+    // Standard points-per-set sport (e.g. Table Tennis)
+    const maxSafeSets = Math.max(0, setsToWin - 1);
+    const maxSafePoints = Math.max(0, rulesConfig.pointsPerSet - 1);
+    const setsEach = isPrimary ? Math.min(2, maxSafeSets) : Math.min(1, maxSafeSets);
+    const sampleHistory =
+      setsEach === 2
+        ? [
+            { setNumber: 1, scoreA: rulesConfig.pointsPerSet, scoreB: Math.max(0, rulesConfig.pointsPerSet - 3), winner: 'A' as const },
+            { setNumber: 2, scoreA: Math.max(0, rulesConfig.pointsPerSet - 2), scoreB: rulesConfig.pointsPerSet, winner: 'B' as const },
+            { setNumber: 3, scoreA: rulesConfig.pointsPerSet, scoreB: Math.max(0, rulesConfig.pointsPerSet - 4), winner: 'A' as const },
+            { setNumber: 4, scoreA: Math.max(0, rulesConfig.pointsPerSet - 2), scoreB: rulesConfig.pointsPerSet, winner: 'B' as const },
+          ]
+        : setsEach === 1
+          ? [
+              { setNumber: 1, scoreA: rulesConfig.pointsPerSet, scoreB: Math.max(0, rulesConfig.pointsPerSet - 3), winner: 'A' as const },
+              { setNumber: 2, scoreA: Math.max(0, rulesConfig.pointsPerSet - 4), scoreB: rulesConfig.pointsPerSet, winner: 'B' as const },
+            ]
+          : [];
+
+    return {
+      ...m,
+      setsWonA: setsEach,
+      setsWonB: setsEach,
+      setsHistory: sampleHistory,
+      currentSetScoreA: isPrimary ? Math.min(10, maxSafePoints) : Math.min(6, maxSafePoints),
+      currentSetScoreB: isPrimary ? Math.min(10, maxSafePoints) : Math.min(5, maxSafePoints),
+      sidesSwapped: false,
+      sideSwapPending: false,
+      winnerId: null,
+      momentumStreak: { player: null, count: 0 },
+      savedMatchPointsA: 0,
+      savedMatchPointsB: 0,
+      eventLog: [],
+    };
+  });
+
   emitDemoMatches(true);
 }
 

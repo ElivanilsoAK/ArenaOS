@@ -228,7 +228,7 @@ export function FollowAlertBanner({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.96 }}
           transition={{ duration: 0.22 }}
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-lg rounded-2xl bg-[#171619] border-2 border-[#FF4D2A] shadow-[0_16px_48px_rgba(255,77,42,0.32)] p-4 flex items-center justify-between gap-3"
+          className="fixed top-20 lg:top-36 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-lg rounded-2xl bg-[#171619] border-2 border-[#FF4D2A] shadow-[0_16px_48px_rgba(255,77,42,0.32)] p-4 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-10 h-10 rounded-xl bg-[#FF4D2A]/15 border border-[#FF4D2A]/40 text-[#FF4D2A] flex items-center justify-center shrink-0">

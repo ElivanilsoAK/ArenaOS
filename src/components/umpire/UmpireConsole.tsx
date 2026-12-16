@@ -174,13 +174,13 @@ export function UmpireConsole({
     return analyzeMatchState(activeMatch, championship.rulesConfig, championship.sportId);
   }, [activeMatch, championship.rulesConfig, championship.sportId]);
 
-  // Reset dismiss tracker whenever match switches or drops out of ready-to-finish
+  // Reset dismiss tracker whenever match, sport, or rules change or drop out of ready-to-finish
   useEffect(() => {
     if (!activeMatch || !analysis?.matchReadyToFinish) {
       setFinishModalDismissedFor(null);
     }
     setManualCloseOpen(false);
-  }, [activeMatch?.id, analysis?.matchReadyToFinish]);
+  }, [activeMatch?.id, analysis?.matchReadyToFinish, championship.sportId, championship.rulesConfig.bestOfSets]);
 
   // Desktop keyboard shortcuts listener (S6-T03)
   useEffect(() => {
@@ -355,9 +355,19 @@ export function UmpireConsole({
     activeMatch.currentSetScoreA === 0 &&
     activeMatch.currentSetScoreB === 0;
 
+  const hasValidWinnerScore =
+    activeMatch.setsWonA !== activeMatch.setsWonB &&
+    !(
+      analysis.isManualPeriodMode &&
+      championship.rulesConfig.bestOfSets === 1 &&
+      activeMatch.setsHistory.length === 0 &&
+      activeMatch.currentSetScoreA === activeMatch.currentSetScoreB
+    );
+
   const showFinishModal =
     !isFinished &&
     analysis.matchReadyToFinish &&
+    hasValidWinnerScore &&
     finishModalDismissedFor !== activeMatch.id;
 
   const handleScorePoint = async (side: MatchSide) => {

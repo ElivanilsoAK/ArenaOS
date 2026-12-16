@@ -1,15 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Award, History, Pencil, RotateCw, Sparkles, X } from 'lucide-react';
+import { getSportPreset } from '../../data/sportPresets';
 import { ACHIEVEMENTS_CATALOG } from '../../lib/achievementsCatalog';
 import { soundEngine } from '../../lib/soundEngine';
 import type { AchievementDefinition } from '../../types/achievement';
+import type { Match } from '../../types/match';
 import type { Player } from '../../types/player';
 import { AchievementBadge } from '../achievements/AchievementBadge';
 import { PlayerCard } from './PlayerCard';
 
 interface PlayerDetailModalProps {
   player: Player | null;
+  matches?: Match[];
+  players?: Player[];
+  sportId?: string;
   onClose: () => void;
   onEdit?: (player: Player) => void;
   onGrantAchievement?: (player: Player, achievement: AchievementDefinition) => void;
@@ -18,12 +23,40 @@ interface PlayerDetailModalProps {
 
 export function PlayerDetailModal({
   player,
+  matches = [],
+  players = [],
+  sportId = 'table-tennis',
   onClose,
   onEdit,
   onGrantAchievement,
   readOnly = false,
 }: PlayerDetailModalProps) {
   const [showBackCard, setShowBackCard] = useState(false);
+
+  useEffect(() => {
+    if (!player) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [player, onClose]);
+
+  const sportUi = useMemo(() => getSportPreset(sportId).ui, [sportId]);
+
+  const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
+
+  const athleteMatches = useMemo(() => {
+    if (!player) return [];
+    return matches
+      .filter((m) => !m.isBye && (m.playerAId === player.id || m.playerBId === player.id))
+      .sort((a, b) => {
+        if (a.round !== b.round) return a.round - b.round;
+        return a.matchNumber - b.matchNumber;
+      });
+  }, [matches, player]);
 
   const totalMatches = player ? player.stats.wins + player.stats.losses : 0;
   const winRate =
@@ -181,14 +214,14 @@ export function PlayerDetailModal({
                   </button>
                 </div>
 
-                {/* Right Column: Stats, Achievements Vitrine & Match History */}
+                {/* Right Column: Stats, Achievements Vitrine & Real Match History */}
                 <div className="md:col-span-7 space-y-6 min-w-0">
                   {/* Detailed Stats Strip */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
                       ['Partidas', String(totalMatches)],
                       ['Vitórias', `${player.stats.wins} (${winRate}%)`],
-                      ['Sets', `${player.stats.setsWon}–${player.stats.setsLost}`],
+                      [sportUi.periodPlural, `${player.stats.setsWon}–${player.stats.setsLost}`],
                       ['Sequência', `${player.stats.currentStreak} atual`],
                     ].map(([label, val]) => (
                       <div
@@ -248,16 +281,129 @@ export function PlayerDetailModal({
                     </div>
                   </div>
 
-                  {/* Match History Placeholder Ready for Sprint 2 */}
-                  <div className="p-4 rounded-2xl bg-[#0D0D0F] border border-[#2A282D] space-y-2">
-                    <p className="text-xs font-semibold text-[#8E8985] inline-flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
-                      <span>Histórico de Partidas</span>
-                    </p>
-                    <p className="text-xs text-[#8E8985]/70">
-                      As partidas disputadas por {player.name} neste campeonato aparecerão aqui
-                      automaticamente assim que as chaves forem geradas.
-                    </p>
+                  {/* Real Tournament Match History */}
+                  <div className="p-4 rounded-2xl bg-[#0D0D0F] border border-[#2A282D] space-y-3 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5">
+                        <History className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
+                        <span>Histórico de Partidas</span>
+                      </p>
+                      <span className="score-tabular text-[11px] text-[#8E8985]">
+                        {athleteMatches.length}{' '}
+                        {athleteMatches.length === 1 ? 'confronto' : 'confrontos'}
+                      </span>
+                    </div>
+
+                    {athleteMatches.length === 0 ? (
+                      <p className="text-xs text-[#8E8985]/70">
+                        Nenhuma partida registrada para {player.name} neste campeonato até o
+                        momento.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {athleteMatches.map((m) => {
+                          const isA = m.playerAId === player.id;
+                          const opponentId = isA ? m.playerBId : m.playerAId;
+                          const opponent = opponentId ? playerMap.get(opponentId) : null;
+                          const mySets = isA ? m.setsWonA : m.setsWonB;
+                          const oppSets = isA ? m.setsWonB : m.setsWonA;
+                          const myCurrent = isA ? m.currentSetScoreA : m.currentSetScoreB;
+                          const oppCurrent = isA ? m.currentSetScoreB : m.currentSetScoreA;
+
+                          const isFinished = m.status === 'finished';
+                          const isLive = m.status === 'live';
+                          const didWin = isFinished && m.winnerId === player.id;
+                          const didLose =
+                            isFinished && Boolean(m.winnerId) && m.winnerId !== player.id;
+
+                          const isSingleGoalMatch =
+                            sportId === 'ea-fc' &&
+                            ((m.setsHistory.length === 1 && mySets + oppSets === 1) ||
+                              (isLive && m.setsHistory.length === 0));
+
+                          const headlineScore = isSingleGoalMatch
+                            ? m.setsHistory.length === 1
+                              ? `${isA ? m.setsHistory[0].scoreA : m.setsHistory[0].scoreB} × ${
+                                  isA ? m.setsHistory[0].scoreB : m.setsHistory[0].scoreA
+                                }`
+                              : `${myCurrent} × ${oppCurrent}`
+                            : `${mySets} × ${oppSets}`;
+
+                          return (
+                            <div
+                              key={m.id}
+                              className="rounded-xl bg-[#171619] border border-[#2A282D] p-3 space-y-2 min-w-0"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8E8985] truncate">
+                                    {m.roundLabel} · {sportUi.venueUnitLabel}{' '}
+                                    {String(m.tableNumber).padStart(2, '0')}
+                                  </p>
+                                  <p className="text-xs sm:text-sm font-bold text-[#F4EFE6] truncate">
+                                    vs {opponent?.name || 'Adversário a definir'}
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {(isFinished || isLive) && (
+                                    <span className="score-tabular text-sm font-extrabold text-[#F4EFE6]">
+                                      {headlineScore}
+                                    </span>
+                                  )}
+
+                                  {didWin ? (
+                                    <span className="px-2 py-0.5 rounded-md bg-[#FF4D2A]/15 border border-[#FF4D2A]/60 text-[10px] font-extrabold uppercase tracking-wider text-[#FF4D2A]">
+                                      Vitória
+                                    </span>
+                                  ) : didLose ? (
+                                    <span className="px-2 py-0.5 rounded-md bg-[#E11D48]/15 border border-[#E11D48]/50 text-[10px] font-extrabold uppercase tracking-wider text-[#E11D48]">
+                                      Derrota
+                                    </span>
+                                  ) : isLive ? (
+                                    <span className="px-2 py-0.5 rounded-md bg-[#E11D48] text-[10px] font-extrabold uppercase tracking-wider text-[#F4EFE6]">
+                                      Ao Vivo
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-md bg-[#0D0D0F] border border-[#2A282D] text-[10px] font-bold uppercase tracking-wider text-[#8E8985]">
+                                      Agendada
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {(m.setsHistory.length > 0 || (isLive && !isSingleGoalMatch)) && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#2A282D]/60">
+                                  {m.setsHistory.map((s) => {
+                                    const sMy = isA ? s.scoreA : s.scoreB;
+                                    const sOpp = isA ? s.scoreB : s.scoreA;
+                                    const wonPartial = (isA && s.winner === 'A') || (!isA && s.winner === 'B');
+                                    return (
+                                      <span
+                                        key={s.setNumber}
+                                        className={`score-tabular px-2 py-0.5 rounded-md bg-[#0D0D0F] border text-[11px] font-semibold ${
+                                          wonPartial
+                                            ? 'border-[#D9A773]/50 text-[#D9A773]'
+                                            : 'border-[#2A282D] text-[#8E8985]'
+                                        }`}
+                                      >
+                                        {sportUi.periodLabel[0]}
+                                        {s.setNumber}: {sMy}–{sOpp}
+                                      </span>
+                                    );
+                                  })}
+                                  {isLive && !isSingleGoalMatch && (
+                                    <span className="score-tabular px-2 py-0.5 rounded-md bg-[#0D0D0F] border border-[#FF4D2A]/50 text-[11px] font-bold text-[#FF4D2A]">
+                                      Atual: {myCurrent}–{oppCurrent}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

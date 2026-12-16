@@ -33,7 +33,7 @@ import {
 } from '../lib/championshipService';
 import { downloadChampionshipBackupJson } from '../lib/backupService';
 import { subscribeToPlayers } from '../lib/playerService';
-import { subscribeToMatches } from '../lib/matchService';
+import { normalizeDemoMatchesForSport, subscribeToMatches } from '../lib/matchService';
 import { postDemoSync, subscribeDemoSync } from '../lib/demoSync';
 import { ACHIEVEMENTS_CATALOG } from '../lib/achievementsCatalog';
 import {
@@ -254,6 +254,7 @@ export function ChampionshipAdminPage() {
     const sport = getSportPreset(sportId);
     const nextPresetId = sport.rulePresets[0]?.id || 'default';
     soundEngine.playClick();
+    normalizeDemoMatchesForSport(sport.id, sport.defaultRules);
     setChampionship((prev) =>
       prev
         ? {
@@ -973,7 +974,9 @@ export function ChampionshipAdminPage() {
                   ownerId={user?.uid || championship.ownerId}
                   isDemo={isDemo}
                   debugMode={isDebugMode}
+                  sportId={championship.sportId}
                   players={players}
+                  matches={matches}
                   loading={playersLoading}
                   onTriggerAchievementOverlay={handleTriggerUnlockOverlay}
                 />

@@ -32,6 +32,7 @@ import {
 import { soundEngine } from '../../lib/soundEngine';
 import { toFriendlyErrorMessage } from '../../lib/friendlyError';
 import type { AchievementDefinition } from '../../types/achievement';
+import type { Match } from '../../types/match';
 import type { Player, PlayerFormInput } from '../../types/player';
 import { AchievementMiniEmblem } from '../achievements/AchievementBadge';
 import { AchievementsGallery } from '../achievements/AchievementsGallery';
@@ -46,7 +47,9 @@ interface CompetitorsManagerProps {
   ownerId: string;
   isDemo: boolean;
   debugMode?: boolean;
+  sportId?: string;
   players: Player[];
+  matches?: Match[];
   loading: boolean;
   onTriggerAchievementOverlay: (achievement: AchievementDefinition, playerName: string) => void;
 }
@@ -56,7 +59,9 @@ export function CompetitorsManager({
   ownerId,
   isDemo,
   debugMode = false,
+  sportId = 'table-tennis',
   players,
+  matches = [],
   loading,
   onTriggerAchievementOverlay,
 }: CompetitorsManagerProps) {
@@ -614,6 +619,9 @@ export function CompetitorsManager({
       {/* Expanded Player Detail & Achievements Showcase */}
       <PlayerDetailModal
         player={detailPlayer}
+        matches={matches}
+        players={players}
+        sportId={sportId}
         onClose={() => setDetailPlayerId(null)}
         onEdit={(p) => {
           setDetailPlayerId(null);

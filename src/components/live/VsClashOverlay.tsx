@@ -74,7 +74,7 @@ export function VsClashOverlay({
           </motion.div>
 
           {/* Dual Muse Athlete Cards Sliding Into Central Clash */}
-          <div className="relative z-10 w-full max-w-5xl grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-4 sm:gap-6">
+          <div className="relative z-10 w-full max-w-5xl xl:max-w-7xl 2xl:max-w-[1520px] grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-4 sm:gap-6">
             {/* Athlete A Card */}
             <motion.div
               initial={{ x: -140, opacity: 0, rotate: -3 }}
@@ -105,7 +105,7 @@ export function VsClashOverlay({
                   </span>
                   <span className="text-[#D9A773]">WR {getWinRate(playerA)}</span>
                 </div>
-                <h2 className="font-editorial text-base sm:text-2xl font-extrabold text-[#F4EFE6] safe-text-clamp">
+                <h2 className="font-editorial text-base sm:text-xl xl:text-2xl 2xl:text-3xl font-extrabold text-[#F4EFE6] leading-tight break-normal line-clamp-2">
                   {playerA.name}
                 </h2>
                 <p className="text-xs text-[#8E8985] truncate">
@@ -163,7 +163,7 @@ export function VsClashOverlay({
                   </span>
                   <span className="text-[#FF4D2A]">WR {getWinRate(playerB)}</span>
                 </div>
-                <h2 className="font-editorial text-base sm:text-2xl font-extrabold text-[#F4EFE6] safe-text-clamp">
+                <h2 className="font-editorial text-base sm:text-xl xl:text-2xl 2xl:text-3xl font-extrabold text-[#F4EFE6] leading-tight break-normal line-clamp-2">
                   {playerB.name}
                 </h2>
                 <p className="text-xs text-[#8E8985] truncate">

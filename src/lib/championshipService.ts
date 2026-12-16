@@ -154,29 +154,62 @@ export interface CreateChampionshipInput {
   featuredMatchId?: string;
 }
 
+function appendShortRandomSuffix(baseSlug: string): string {
+  const cleanBase = baseSlug.replace(/-+$/g, '').slice(0, BLUEPRINT_LIMITS.SLUG_MAX - 5);
+  const suffix = Math.random().toString(36).slice(2, 6).padEnd(4, 'x');
+  return `${cleanBase || 'arena-torneio'}-${suffix}`.slice(0, BLUEPRINT_LIMITS.SLUG_MAX);
+}
+
+function isSlugCollisionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code || '') : '';
+  const msg = 'message' in error ? String((error as { message?: unknown }).message || '') : '';
+  return (
+    code.includes('permission-denied') ||
+    code.includes('already-exists') ||
+    /permission|already exists/i.test(msg)
+  );
+}
+
 export async function createChampionship(input: CreateChampionshipInput): Promise<Championship> {
   const cleanName = input.name.trim().slice(0, BLUEPRINT_LIMITS.NAME_MAX);
   if (cleanName.length < BLUEPRINT_LIMITS.NAME_MIN) {
     throw new Error('O nome do campeonato precisa ter pelo menos 2 caracteres.');
   }
 
-  let slug = input.customSlug
-    ? normalizeSlugInput(input.customSlug)
+  const hasCustomSlug = Boolean(input.customSlug && input.customSlug.trim().length > 0);
+  let baseSlug = hasCustomSlug
+    ? normalizeSlugInput(input.customSlug!)
     : slugifyChampionshipName(cleanName);
 
-  if (slug.length < BLUEPRINT_LIMITS.SLUG_MIN || !BLUEPRINT_LIMITS.SLUG_REGEX.test(slug)) {
-    slug = slugifyChampionshipName(cleanName);
+  if (baseSlug.length < BLUEPRINT_LIMITS.SLUG_MIN || !BLUEPRINT_LIMITS.SLUG_REGEX.test(baseSlug)) {
+    baseSlug = slugifyChampionshipName(cleanName);
   }
 
-  // Use sanitized slug as deterministic URL-safe document ID or unique variant if taken
-  let championshipId = slug;
-  const existingCheck = await getDocs(
-    query(collection(db, 'championships'), where('slug', '==', slug), where('isPublic', '==', true), limit(1))
-  ).catch(() => null);
+  let slug = baseSlug;
 
-  if (existingCheck && !existingCheck.empty) {
-    slug = slugifyChampionshipName(cleanName);
-    championshipId = slug;
+  // Check visible duplicates (public tournaments and the organizer's own private tournaments)
+  const [publicCheck, ownerCheck] = await Promise.all([
+    getDocs(
+      query(
+        collection(db, 'championships'),
+        where('slug', '==', slug),
+        where('isPublic', '==', true),
+        limit(1)
+      )
+    ).catch(() => null),
+    getDocs(
+      query(
+        collection(db, 'championships'),
+        where('slug', '==', slug),
+        where('ownerId', '==', input.ownerId),
+        limit(1)
+      )
+    ).catch(() => null),
+  ]);
+
+  if ((publicCheck && !publicCheck.empty) || (ownerCheck && !ownerCheck.empty)) {
+    slug = appendShortRandomSuffix(baseSlug);
   }
 
   const sanitizedRules = sanitizeRulesConfig(input.rulesConfig);
@@ -186,34 +219,51 @@ export async function createChampionship(input: CreateChampionshipInput): Promis
     BLUEPRINT_LIMITS.TABLES_MAX
   );
 
-  const payload = {
-    ownerId: input.ownerId,
-    slug,
-    name: cleanName,
-    sportId: input.sportId.slice(0, 64),
-    presetId: input.presetId.slice(0, 64),
-    rulesConfig: sanitizedRules,
-    format: input.format,
-    tablesCount,
-    status: (input.status ?? 'draft') as ChampionshipStatus,
-    featuredMatchId: (input.featuredMatchId ?? '').slice(0, 128),
-    isPublic: input.isPublic ?? true,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
+  // Retry with a fresh random suffix if another organizer owns a private tournament with the same doc ID
+  const maxAttempts = 4;
+  let lastError: unknown = null;
+  let lastPath = `championships/${slug}`;
 
-  const path = `championships/${championshipId}`;
-  try {
-    await setDoc(doc(db, 'championships', championshipId), payload);
-    return {
-      id: championshipId,
-      ...payload,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const candidateSlug = attempt === 0 ? slug : appendShortRandomSuffix(baseSlug);
+    const championshipId = candidateSlug;
+    const path = `championships/${championshipId}`;
+    lastPath = path;
+
+    const payload = {
+      ownerId: input.ownerId,
+      slug: candidateSlug,
+      name: cleanName,
+      sportId: input.sportId.slice(0, 64),
+      presetId: input.presetId.slice(0, 64),
+      rulesConfig: sanitizedRules,
+      format: input.format,
+      tablesCount,
+      status: (input.status ?? 'draft') as ChampionshipStatus,
+      featuredMatchId: (input.featuredMatchId ?? '').slice(0, 128),
+      isPublic: input.isPublic ?? true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+
+    try {
+      await setDoc(doc(db, 'championships', championshipId), payload);
+      return {
+        id: championshipId,
+        ...payload,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxAttempts - 1 && isSlugCollisionError(error)) {
+        continue;
+      }
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
   }
+
+  handleFirestoreError(lastError, OperationType.CREATE, lastPath);
 }
 
 export function subscribeOwnerChampionships(

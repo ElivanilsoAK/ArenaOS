@@ -241,7 +241,7 @@ export function ChampionshipSummaryModal({
                     </p>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-[#F4EFE6] shrink-0">
+                  <div className="p-2.5 rounded-xl bg-[#F4EFE6] shrink-0 mx-auto sm:mx-0 w-fit">
                     <QRCodeSVG
                       value={liveUrl}
                       size={88}

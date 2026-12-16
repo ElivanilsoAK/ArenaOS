@@ -215,7 +215,7 @@ export function BroadcastMainStage({
               ) : (
                 <Radio className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="truncate max-w-[200px]">{tensionState.badge}</span>
+              <span className="truncate max-w-[200px] xl:max-w-none">{tensionState.badge}</span>
             </span>
           </div>
         </div>
@@ -271,7 +271,7 @@ export function BroadcastMainStage({
                 </span>
               </div>
 
-              <h2 className="font-editorial text-base sm:text-xl font-extrabold text-[#F4EFE6] truncate">
+              <h2 className="font-editorial text-base sm:text-xl xl:text-2xl font-extrabold text-[#F4EFE6] leading-tight break-normal line-clamp-2">
                 {playerA?.name || 'A definir'}
               </h2>
 
@@ -397,7 +397,7 @@ export function BroadcastMainStage({
                 </span>
               </div>
 
-              <h2 className="font-editorial text-base sm:text-xl font-extrabold text-[#F4EFE6] truncate">
+              <h2 className="font-editorial text-base sm:text-xl xl:text-2xl font-extrabold text-[#F4EFE6] leading-tight break-normal line-clamp-2">
                 {playerB?.name || 'A definir'}
               </h2>
 

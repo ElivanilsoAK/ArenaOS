@@ -321,7 +321,7 @@ export function generateGroupsMatches(params: {
     });
   }
 
-  const groupCount = n >= 12 ? 4 : n >= 6 ? 2 : 2;
+  const groupCount = n >= 24 ? 8 : n >= 12 ? 4 : 2;
   const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const groups: Player[][] = Array.from({ length: groupCount }, () => []);
 

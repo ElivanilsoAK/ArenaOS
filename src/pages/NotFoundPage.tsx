@@ -9,19 +9,19 @@ export const NotFoundPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0D0D0F] text-[#F4EFE6] flex flex-col justify-between px-4 py-8 sm:px-8 pb-safe">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 border-b border-[#2A282D] pb-5">
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[#2A282D] pb-5">
         <Link
           to="/"
-          className="inline-flex min-h-[44px] items-center gap-3 text-[#F4EFE6] transition hover:text-[#FF4D2A]"
+          className="inline-flex min-h-[44px] items-center gap-3 text-[#F4EFE6] transition hover:text-[#FF4D2A] shrink-0"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#2A282D] bg-[#171619] font-display text-sm font-extrabold text-[#FF4D2A]">
             A
           </span>
-          <span className="font-display text-base font-extrabold tracking-tight">
+          <span className="font-display text-base font-extrabold tracking-tight whitespace-nowrap">
             ARENA OS
           </span>
         </Link>
-        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#8E8985]">
+        <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.1em] sm:tracking-[0.22em] text-[#8E8985] text-right">
           PÁGINA NÃO ENCONTRADA • 404
         </span>
       </header>

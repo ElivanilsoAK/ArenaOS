@@ -166,9 +166,9 @@ export function analyzeMatchState(
   }
 
   const leadingWinnerSide: MatchSide | null =
-    match.setsWonA >= setsToWin
+    match.setsWonA >= setsToWin && match.setsWonA > match.setsWonB
       ? 'A'
-      : match.setsWonB >= setsToWin
+      : match.setsWonB >= setsToWin && match.setsWonB > match.setsWonA
         ? 'B'
         : null;
 
