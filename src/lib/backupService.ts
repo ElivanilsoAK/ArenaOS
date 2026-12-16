@@ -195,26 +195,26 @@ export function parseAndValidateBackupJson(rawText: string): ArenaBackupPayload 
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    throw new Error('Arquivo JSON inválido ou corrompido.');
+    throw new Error('Arquivo inválido ou corrompido. Escolha uma cópia salva pelo ARENA OS.');
   }
 
   if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Estrutura de backup inválida.');
+    throw new Error('O arquivo selecionado não é uma cópia válida de torneio.');
   }
 
   const root = parsed as Record<string, unknown>;
   if (root.app !== 'ARENA_OS' || root.version !== 1) {
-    throw new Error('Este arquivo não é um backup oficial do ARENA OS (v1).');
+    throw new Error('Este arquivo não é uma cópia oficial salva pelo ARENA OS.');
   }
 
   const champ = root.championship as Record<string, unknown> | undefined;
   if (!champ || typeof champ !== 'object') {
-    throw new Error('Backup sem metadados do campeonato.');
+    throw new Error('Arquivo incompleto: faltam os dados principais do campeonato.');
   }
 
   const name = typeof champ.name === 'string' ? champ.name.trim() : '';
   if (name.length < BLUEPRINT_LIMITS.NAME_MIN) {
-    throw new Error('Nome do campeonato inválido no arquivo de backup.');
+    throw new Error('Nome do campeonato inválido no arquivo selecionado.');
   }
 
   const sportId =
@@ -243,20 +243,20 @@ export function parseAndValidateBackupJson(rawText: string): ArenaBackupPayload 
   });
 
   if (!Array.isArray(root.players) || !Array.isArray(root.matches)) {
-    throw new Error('Backup incompleto: listas de competidores ou partidas ausentes.');
+    throw new Error('Arquivo incompleto: listas de atletas ou partidas ausentes.');
   }
   if (root.players.length > 256) {
-    throw new Error('Backup excede o limite de 256 atletas por campeonato.');
+    throw new Error('Este arquivo excede o limite de 256 atletas por campeonato.');
   }
   if (root.matches.length > 512) {
-    throw new Error('Backup excede o limite de 512 partidas por campeonato.');
+    throw new Error('Este arquivo excede o limite de 512 partidas por campeonato.');
   }
 
   const players: ArenaBackupPlayer[] = root.players.map((raw, idx) => {
     const p = (raw || {}) as Record<string, unknown>;
     const pName = typeof p.name === 'string' ? p.name.trim().slice(0, 120) : '';
     if (!pName) {
-      throw new Error(`Atleta #${idx + 1} no backup está sem nome.`);
+      throw new Error(`Atleta #${idx + 1} no arquivo está sem nome.`);
     }
     const rawStats = (p.stats || {}) as Record<string, unknown>;
     const stats: PlayerStats = {

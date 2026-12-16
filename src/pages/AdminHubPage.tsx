@@ -43,6 +43,7 @@ import {
   SPORT_PRESETS,
 } from '../data/sportPresets';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { Championship, ChampionshipStatus } from '../types/arena';
 import {
   ArenaWordmark,
@@ -82,6 +83,8 @@ export function AdminHubPage() {
         ? 'sports'
         : 'tournaments';
 
+  const isDebugMode = searchParams.get('debug') === '1';
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [championships, setChampionships] = useState<Championship[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -96,7 +99,9 @@ export function AdminHubPage() {
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [qaPanelOpen, setQaPanelOpen] = useState(false);
-  const [includeQaInGrid, setIncludeQaInGrid] = useState(searchParams.get('demo') === '1');
+  const [includeQaInGrid, setIncludeQaInGrid] = useState(
+    isDebugMode && searchParams.get('demo') === '1'
+  );
   const [activeHubView, setActiveHubView] = useState<'tournaments' | 'ranking' | 'sports'>(
     initialHubView
   );
@@ -126,7 +131,7 @@ export function AdminHubPage() {
       (err) => {
         setLoadingList(false);
         setConnectionStatus('reconnecting');
-        pushToast('Erro ao carregar campeonatos', err.message, 'critical');
+        pushToast('Erro ao carregar campeonatos', toFriendlyErrorMessage(err), 'critical');
       }
     );
 
@@ -174,7 +179,7 @@ export function AdminHubPage() {
     } catch (err) {
       pushToast(
         'Não foi possível excluir',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        toFriendlyErrorMessage(err),
         'critical'
       );
     } finally {
@@ -185,7 +190,11 @@ export function AdminHubPage() {
   const handleImportBackupFile = async (file: File | undefined | null) => {
     if (!file) return;
     if (!user) {
-      pushToast('Faça login com Google para restaurar', 'Conecte sua conta para importar o backup.', 'critical');
+      pushToast(
+        'Faça login com Google para restaurar',
+        'Conecte sua conta para restaurar um torneio salvo.',
+        'critical'
+      );
       return;
     }
 
@@ -197,15 +206,18 @@ export function AdminHubPage() {
       const restored = await restoreChampionshipFromBackup(validated, user.uid);
       soundEngine.playVictoryChord();
       pushToast(
-        'Backup restaurado com sucesso!',
-        `${restored.playersCount} atletas e ${restored.matchesCount} partidas importados.`,
+        'Torneio restaurado com sucesso!',
+        `${restored.playersCount} atletas e ${restored.matchesCount} partidas carregados.`,
         'bronze'
       );
       navigate(`/admin/${restored.championship.slug}`);
     } catch (err) {
       pushToast(
-        'Falha ao importar backup JSON',
-        err instanceof Error ? err.message : 'Verifique se o arquivo é um backup válido do ARENA OS.',
+        'Não foi possível restaurar o torneio',
+        toFriendlyErrorMessage(
+          err,
+          'Verifique se o arquivo escolhido é uma cópia salva pelo ARENA OS.'
+        ),
         'critical'
       );
     } finally {
@@ -309,7 +321,7 @@ export function AdminHubPage() {
             className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-3 text-sm font-medium text-[#8E8985] hover:text-[#F4EFE6] hover:bg-[#0D0D0F] transition-colors"
           >
             <Tv className="w-4 h-4 shrink-0 text-[#D9A773]" />
-            {!sidebarCollapsed && <span className="truncate">Telão Demo</span>}
+            {!sidebarCollapsed && <span className="truncate">Torneio de Exemplo</span>}
           </Link>
         </nav>
 
@@ -358,18 +370,20 @@ export function AdminHubPage() {
             </div>
           )}
 
-          {/* Discreet QA Stress Test Toggle (AGENTE 7) */}
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              setQaPanelOpen((v) => !v);
-            }}
-            className="w-full min-h-[38px] px-3 rounded-lg text-xs text-[#8E8985] hover:text-[#D9A773] hover:bg-[#0D0D0F] flex items-center gap-2 transition-colors"
-          >
-            <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-            {!sidebarCollapsed && <span className="truncate">Painel QA & Estresse</span>}
-          </button>
+          {/* Hidden QA Toggle — only rendered when ?debug=1 */}
+          {isDebugMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setQaPanelOpen((v) => !v);
+              }}
+              className="w-full min-h-[38px] px-3 rounded-lg text-xs text-[#8E8985] hover:text-[#D9A773] hover:bg-[#0D0D0F] flex items-center gap-2 transition-colors"
+            >
+              <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+              {!sidebarCollapsed && <span className="truncate">Modo Demonstração</span>}
+            </button>
+          )}
         </div>
       </aside>
 
@@ -394,10 +408,10 @@ export function AdminHubPage() {
             <div className="min-w-0 space-y-1">
               <p className="text-xs font-medium text-[#D9A773]">
                 {activeHubView === 'tournaments'
-                  ? 'Hub do Organizador · /admin'
+                  ? 'Painel do Organizador'
                   : activeHubView === 'ranking'
                     ? 'Consolidação Entre Edições · Hall da Fama'
-                    : 'Arquitetura Modular · SportPresets'}
+                    : 'Modalidades Disponíveis'}
               </p>
               <h1 className="font-editorial text-2xl sm:text-3xl font-extrabold text-[#F4EFE6] truncate">
                 {activeHubView === 'tournaments'
@@ -434,7 +448,7 @@ export function AdminHubPage() {
                   ) : (
                     <Upload className="w-4 h-4 text-[#D9A773] shrink-0" />
                   )}
-                  <span>{importingBackup ? 'Restaurando...' : 'Importar Backup JSON'}</span>
+                  <span>{importingBackup ? 'Restaurando...' : 'Restaurar Torneio Salvo'}</span>
                 </button>
 
                 <button
@@ -464,8 +478,8 @@ export function AdminHubPage() {
             )}
           </div>
 
-          {/* QA Stress Test Panel (AGENTE 7) */}
-          {qaPanelOpen && (
+          {/* QA Panel (only accessible via ?debug=1) */}
+          {isDebugMode && qaPanelOpen && (
             <motion.section
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -552,12 +566,13 @@ export function AdminHubPage() {
             </motion.section>
           )}
 
-          {/* Ranking & Hall of Fame View (S5-T03) */}
+          {/* Ranking & Hall of Fame View */}
           {activeHubView === 'ranking' ? (
             <LeagueRankingView
               championships={championships}
-              includeDemoData={includeQaInGrid || !user}
-              onToggleDemoData={() => setIncludeQaInGrid((v) => !v)}
+              includeDemoData={isDebugMode && includeQaInGrid}
+              debugMode={isDebugMode}
+              onToggleDemoData={isDebugMode ? () => setIncludeQaInGrid((v) => !v) : undefined}
             />
           ) : activeHubView === 'sports' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -575,7 +590,7 @@ export function AdminHubPage() {
                         sport.isActive ? 'text-[#FF4D2A]' : 'text-[#8E8985]'
                       }`}
                     >
-                      {sport.isActive ? 'Módulo Ativo' : 'Em Breve'}
+                      {sport.isActive ? 'Disponível' : 'Em Breve'}
                     </span>
                   </div>
                   <p className="text-sm text-[#8E8985] leading-relaxed">{sport.description}</p>
@@ -588,7 +603,9 @@ export function AdminHubPage() {
                     <span aria-hidden="true">·</span>
                     <span>
                       {sport.rulePresets.length}{' '}
-                      {sport.rulePresets.length === 1 ? 'preset oficial' : 'presets oficiais'}
+                      {sport.rulePresets.length === 1
+                        ? 'modelo de regras'
+                        : 'modelos de regras'}
                     </span>
                   </div>
                 </article>
@@ -605,16 +622,17 @@ export function AdminHubPage() {
               ))}
             </div>
           ) : !user ? (
-            /* Unauthenticated Gate with Instant QA Demo Option */
+            /* Unauthenticated Gate */
             <section className="bg-[#171619] border border-[#2A282D] rounded-2xl p-8 sm:p-10 max-w-2xl space-y-6">
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-[#FF4D2A]">Acesso do Organizador</p>
                 <h2 className="font-editorial text-2xl font-bold text-[#F4EFE6]">
-                  Conecte sua conta Google para criar e salvar campeonatos no Firestore.
+                  Conecte sua conta Google para criar e gerenciar seus campeonatos.
                 </h2>
                 <p className="text-sm text-[#8E8985] leading-relaxed">
-                  Apenas sua conta terá permissão de escrita nas chaves e placares. Os espectadores
-                  continuam acessando o link público <span className="score-tabular text-[#F4EFE6]">/live/:slug</span> sem precisar fazer login.
+                  Seus campeonatos ficam salvos automaticamente na sua conta Google e apenas você
+                  pode editar chaves e placares. Os espectadores acompanham tudo pelo link público
+                  da torcida sem precisar fazer login.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -628,11 +646,11 @@ export function AdminHubPage() {
                   <span>{authLoading ? 'Conectando...' : 'Entrar com Google'}</span>
                 </button>
                 <Link
-                  to={`/admin/${QA_DEMO_SLUG}`}
+                  to={`/live/${QA_DEMO_SLUG}`}
                   className="min-h-[48px] px-5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#D9A773] transition whitespace-nowrap"
                 >
-                  <FlaskConical className="w-4 h-4 text-[#D9A773] shrink-0" />
-                  <span>Explorar Modo Estresse QA</span>
+                  <Tv className="w-4 h-4 text-[#D9A773] shrink-0" />
+                  <span>Ver Torneio de Exemplo</span>
                 </Link>
               </div>
             </section>
@@ -647,7 +665,7 @@ export function AdminHubPage() {
                     type="search"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Buscar por nome ou slug..."
+                    placeholder="Buscar por nome ou código do torneio..."
                     className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
                   />
                 </div>
@@ -716,18 +734,14 @@ export function AdminHubPage() {
                       <Plus className="w-4 h-4 shrink-0" />
                       <span>Criar Primeiro Campeonato</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setIncludeQaInGrid(true);
-                        setQaPanelOpen(true);
-                      }}
+                    <Link
+                      to={`/live/${QA_DEMO_SLUG}`}
+                      onClick={() => soundEngine.playClick()}
                       className="min-h-[46px] px-5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] font-semibold text-sm inline-flex items-center gap-2 hover:border-[#D9A773] transition whitespace-nowrap"
                     >
-                      <FlaskConical className="w-4 h-4 text-[#D9A773] shrink-0" />
-                      <span>Carregar Demo Estresse QA</span>
-                    </button>
+                      <Tv className="w-4 h-4 text-[#D9A773] shrink-0" />
+                      <span>Ver Torneio de Exemplo</span>
+                    </Link>
                   </div>
                 </div>
               ) : (
@@ -748,10 +762,10 @@ export function AdminHubPage() {
                                 <Radio className="w-3.5 h-3.5 inline mr-1 shrink-0" />
                               )}
                               {statusText(champ.status)}
-                              {champ.isDemo ? ' · Demo QA' : ''}
+                              {champ.isDemo ? ' · Exemplo' : ''}
                             </span>
                             <span className="score-tabular text-[#8E8985] truncate">
-                              /{champ.slug}
+                              {champ.slug}
                             </span>
                           </div>
 
@@ -980,14 +994,15 @@ export function AdminHubPage() {
             <div className="p-5 space-y-4">
               {deleteModalTarget.isDemo ? (
                 <p className="text-xs text-[#8E8985] leading-relaxed">
-                  Deseja ocultar o card de demonstração <strong className="text-[#F4EFE6]">{deleteModalTarget.name}</strong> da grade do Hub? Você pode reativá-lo a qualquer momento no Painel QA.
+                  Deseja ocultar o torneio de exemplo{' '}
+                  <strong className="text-[#F4EFE6]">{deleteModalTarget.name}</strong> desta lista?
                 </p>
               ) : (
                 <>
                   <p className="text-xs text-[#8E8985] leading-relaxed">
                     Esta ação remove permanentemente o campeonato{' '}
-                    <strong className="text-[#F4EFE6]">{deleteModalTarget.name}</strong> e todas as
-                    subcoleções de atletas e partidas no Firestore.
+                    <strong className="text-[#F4EFE6]">{deleteModalTarget.name}</strong>, junto com
+                    todos os atletas, chaves e placares registrados.
                   </p>
                   <div className="space-y-1.5">
                     <label

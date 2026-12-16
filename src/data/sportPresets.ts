@@ -386,7 +386,7 @@ export const FORMAT_OPTIONS: {
   {
     id: 'groups_knockout',
     label: 'Grupos + Mata-Mata',
-    description: 'Fase classificatória em grupos seguida de playoffs eliminatórios.',
+    description: 'Fase classificatória em grupos seguida de mata-mata eliminatório.',
   },
   {
     id: 'round_robin',
@@ -406,7 +406,7 @@ export const QA_STRESS_CHAMPIONSHIP: Championship = {
   id: 'demo-qa-stress-id',
   ownerId: 'demo-organizer',
   slug: QA_DEMO_SLUG,
-  name: 'Copa Internacional Metropolitana de Tênis de Mesa — Edição Estresse QA 2026',
+  name: 'Copa Metropolitana de Tênis de Mesa — Edição Aberta 2026',
   sportId: 'table-tennis',
   presetId: 'ittf-official',
   rulesConfig: {

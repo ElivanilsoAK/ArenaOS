@@ -30,6 +30,7 @@ import { getSportPreset } from '../../data/sportPresets';
 import { finalizeMatchAndAdvance, updateMatchState } from '../../lib/matchService';
 import { grantAchievementToPlayer } from '../../lib/playerService';
 import { getAchievementById } from '../../lib/achievementsCatalog';
+import { toFriendlyErrorMessage } from '../../lib/friendlyError';
 import { soundEngine } from '../../lib/soundEngine';
 import type { AchievementDefinition } from '../../types/achievement';
 import type { Championship } from '../../types/arena';
@@ -147,8 +148,8 @@ export function UmpireConsole({
     };
     if (!nav.wakeLock) {
       pushToast(
-        'Wake Lock indisponível neste navegador',
-        'Mantenha o brilho ativo manualmente nas configurações do aparelho.',
+        'Recurso indisponível neste aparelho',
+        'Mantenha a tela ativa manualmente nas configurações do celular.',
         'bronze'
       );
       return;
@@ -161,7 +162,7 @@ export function UmpireConsole({
       pushToast('Tela mantida acesa', 'O aparelho não apagará durante a arbitragem.', 'bronze');
     } catch {
       pushToast(
-        'Não foi possível ativar Wake Lock',
+        'Não foi possível manter a tela acesa',
         'Verifique o modo economia de bateria do dispositivo.',
         'critical'
       );
@@ -349,8 +350,8 @@ export function UmpireConsole({
       }
     } catch (err) {
       pushToast(
-        'Erro ao sincronizar ponto',
-        err instanceof Error ? err.message : 'Verifique sua conexão.',
+        'Não foi possível salvar o ponto',
+        toFriendlyErrorMessage(err, 'Verifique sua conexão e tente novamente.'),
         'critical'
       );
     }
@@ -380,8 +381,8 @@ export function UmpireConsole({
       });
     } catch (err) {
       pushToast(
-        'Erro ao corrigir placar',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível corrigir o placar',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -406,8 +407,8 @@ export function UmpireConsole({
       });
     } catch (err) {
       pushToast(
-        'Erro ao encerrar partida',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível encerrar a partida',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -437,8 +438,8 @@ export function UmpireConsole({
       pushToast('Ponto desfeito', 'Estado anterior restaurado com precisão.', 'accent');
     } catch (err) {
       pushToast(
-        'Falha ao desfazer',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível desfazer',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -454,8 +455,8 @@ export function UmpireConsole({
       });
     } catch (err) {
       pushToast(
-        'Erro ao inverter lados',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível inverter os lados',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -480,8 +481,8 @@ export function UmpireConsole({
       });
     } catch (err) {
       pushToast(
-        'Erro ao alterar sacador inicial',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível alterar o saque inicial',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -524,8 +525,8 @@ export function UmpireConsole({
       }
     } catch (err) {
       pushToast(
-        'Erro ao finalizar partida',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível finalizar a partida',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     } finally {
@@ -883,7 +884,8 @@ export function UmpireConsole({
                     {panel.player?.name || `Atleta ${panel.side}`}
                   </h3>
                   <p className="text-[10px] sm:text-xs text-[#8E8985] truncate">
-                    {panel.player?.nickname || `Seed #${panel.player?.seed ?? '—'}`}
+                    {panel.player?.nickname ||
+                      (panel.player ? `#${String(panel.player.seed).padStart(2, '0')}` : 'Atleta')}
                   </p>
                 </div>
               </div>
@@ -1066,7 +1068,7 @@ export function UmpireConsole({
       >
         <span className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.14em] text-[#D9A773] shrink-0">
           <Keyboard className="w-3.5 h-3.5 shrink-0" />
-          <span>Atalhos Desktop</span>
+          <span>Atalhos do Teclado</span>
         </span>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono">
           <span>

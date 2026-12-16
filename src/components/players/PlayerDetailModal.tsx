@@ -63,7 +63,7 @@ export function PlayerDetailModal({
             <div className="px-5 sm:px-6 py-4 border-b border-[#2A282D] flex items-center justify-between gap-3 min-w-0">
               <div className="min-w-0 flex-1">
                 <p className="score-tabular text-xs font-semibold text-[#D9A773]">
-                  SEED #{String(player.seed).padStart(2, '0')} · FICHA EDITORIAL
+                  CABEÇA DE CHAVE #{String(player.seed).padStart(2, '0')} · FICHA DO ATLETA
                 </p>
                 <h2
                   id="player-detail-title"
@@ -162,7 +162,7 @@ export function PlayerDetailModal({
                         </div>
 
                         <p className="score-tabular text-[10px] text-[#5A5552]">
-                          ID: {player.id}
+                          ARENA OS · FICHA OFICIAL
                         </p>
                       </motion.div>
                     )}
@@ -256,7 +256,7 @@ export function PlayerDetailModal({
                     </p>
                     <p className="text-xs text-[#5A5552]">
                       As partidas disputadas por {player.name} neste campeonato aparecerão aqui
-                      automaticamente assim que o sorteio de chaves for iniciado na Sprint 2.
+                      automaticamente assim que as chaves forem geradas.
                     </p>
                   </div>
                 </div>

@@ -42,7 +42,7 @@ export const ConnectionStatusPill: React.FC<ConnectionStatusPillProps> = ({
           <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#FF4D2A]" />
           <CloudOff className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">
-            {compact ? 'OFFLINE • SALVO LOCAL' : 'OFFLINE • PONTOS SALVOS NO APARELHO'}
+            {compact ? 'OFFLINE • SALVO NO APARELHO' : 'SALVO NO APARELHO • SINCRONIZANDO QUANDO VOLTAR'}
           </span>
         </div>
       );
@@ -92,10 +92,10 @@ export const ConnectionStatusPill: React.FC<ConnectionStatusPillProps> = ({
           {variant === 'umpire'
             ? compact
               ? 'SINCRONIZANDO...'
-              : 'SINCRONIZANDO PONTOS...'
+              : 'SALVO NO APARELHO • SINCRONIZANDO...'
             : compact
               ? 'SINCRONIZANDO...'
-              : 'SINCRONIZANDO TELÃO...'}
+              : 'ATUALIZANDO TELÃO...'}
         </span>
       </div>
     );
@@ -109,7 +109,7 @@ export const ConnectionStatusPill: React.FC<ConnectionStatusPillProps> = ({
     >
       <span className="h-2 w-2 shrink-0 rounded-full bg-[#D9A773]" />
       <span className="truncate">
-        {compact ? 'SINCRONIZADO' : 'AO VIVO • SINCRONIZADO'}
+        {compact ? 'SINCRONIZADO' : 'SINCRONIZADO NA NUVEM'}
       </span>
     </div>
   );

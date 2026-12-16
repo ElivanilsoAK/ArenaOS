@@ -8,6 +8,7 @@ import {
 } from '../data/sportPresets';
 import { createQuickMatchChampionship } from '../lib/championshipService';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { Championship, RulesConfig } from '../types/arena';
 import { PhotoCropperModal } from './players/PhotoCropperModal';
 import { useToast } from './ToastProvider';
@@ -114,7 +115,7 @@ export function QuickMatchModal({
       soundEngine.playVictoryChord();
       pushToast(
         'Desafio X1 criado ao vivo!',
-        'Console do Mesário e Telão /live prontos em 1 toque.',
+        'Console do Mesário e Telão da Torcida prontos.',
         'bronze'
       );
       setNameA('');
@@ -127,8 +128,8 @@ export function QuickMatchModal({
       onCreated(championship, matchId);
     } catch (err) {
       pushToast(
-        'Erro ao iniciar Partida Rápida',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível iniciar a Partida Rápida',
+        toFriendlyErrorMessage(err),
         'critical'
       );
     } finally {
@@ -175,7 +176,7 @@ export function QuickMatchModal({
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#D9A773]">
-                      Setup Relâmpago · Sem Chaveamento
+                      Partida Imediata · Sem Chaveamento
                     </p>
                     <h2
                       id="quick-match-title"
@@ -228,7 +229,7 @@ export function QuickMatchModal({
                 {/* 2. Rule Presets */}
                 <div className="space-y-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-[#8E8985]">
-                    2. Regras ({selectedSport.name})
+                    2. Modelo de Regras ({selectedSport.name})
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {selectedSport.rulePresets.map((preset) => {
@@ -280,7 +281,7 @@ export function QuickMatchModal({
                           className="min-h-[34px] px-2.5 rounded-lg bg-[#171619] border border-[#2A282D] hover:border-[#FF4D2A] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
-                          <span>{photoA ? 'Trocar Foto' : 'Foto WebP'}</span>
+                          <span>{photoA ? 'Trocar Foto' : 'Adicionar Foto'}</span>
                         </button>
                       </div>
 
@@ -338,7 +339,7 @@ export function QuickMatchModal({
                           className="min-h-[34px] px-2.5 rounded-lg bg-[#171619] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
-                          <span>{photoB ? 'Trocar Foto' : 'Foto WebP'}</span>
+                          <span>{photoB ? 'Trocar Foto' : 'Adicionar Foto'}</span>
                         </button>
                       </div>
 

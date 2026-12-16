@@ -30,6 +30,7 @@ import {
   type BulkImportRow,
 } from '../../lib/playerService';
 import { soundEngine } from '../../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../../lib/friendlyError';
 import type { AchievementDefinition } from '../../types/achievement';
 import type { Player, PlayerFormInput } from '../../types/player';
 import { AchievementMiniEmblem } from '../achievements/AchievementBadge';
@@ -44,6 +45,7 @@ interface CompetitorsManagerProps {
   championshipId: string;
   ownerId: string;
   isDemo: boolean;
+  debugMode?: boolean;
   players: Player[];
   loading: boolean;
   onTriggerAchievementOverlay: (achievement: AchievementDefinition, playerName: string) => void;
@@ -53,6 +55,7 @@ export function CompetitorsManager({
   championshipId,
   ownerId,
   isDemo,
+  debugMode = false,
   players,
   loading,
   onTriggerAchievementOverlay,
@@ -118,7 +121,7 @@ export function CompetitorsManager({
     } else {
       const created = await addPlayer(championshipId, ownerId, input);
       triggerForgeEffect(created.id);
-      pushToast('Novo Athlete Card forjado', created.name, 'accent');
+      pushToast('Atleta cadastrado', created.name, 'accent');
     }
   };
 
@@ -127,7 +130,7 @@ export function CompetitorsManager({
     soundEngine.playVictoryChord();
     pushToast(
       `${created.length} atletas importados`,
-      'Seeds atribuídos automaticamente em lote.',
+      'Ordem de cabeças de chave definida automaticamente.',
       'bronze'
     );
   };
@@ -147,8 +150,8 @@ export function CompetitorsManager({
       await reorderPlayerSeeds(championshipId, reordered);
     } catch (err) {
       pushToast(
-        'Erro ao reordenar seeds',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Erro ao reordenar cabeças de chave',
+        toFriendlyErrorMessage(err),
         'critical'
       );
     }
@@ -166,7 +169,7 @@ export function CompetitorsManager({
     } catch (err) {
       pushToast(
         'Falha ao excluir atleta',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        toFriendlyErrorMessage(err),
         'critical'
       );
     } finally {
@@ -188,7 +191,7 @@ export function CompetitorsManager({
     } catch (err) {
       pushToast(
         'Não foi possível conceder selo',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        toFriendlyErrorMessage(err),
         'critical'
       );
     }
@@ -219,9 +222,9 @@ export function CompetitorsManager({
                 {sortedPlayers.length === 0
                   ? 'Adicione ao menos 2 atletas para gerar chave'
                   : bracketInfo.byesCount === 0
-                    ? `Chave exata de ${bracketInfo.nextPowerOfTwo} (0 BYEs)`
+                    ? `Chave exata de ${bracketInfo.nextPowerOfTwo} atletas`
                     : `${bracketInfo.byesCount} ${
-                        bracketInfo.byesCount === 1 ? 'BYE automático' : 'BYEs automáticos'
+                        bracketInfo.byesCount === 1 ? 'Avanço Direto' : 'Avanços Diretos'
                       } na chave de ${bracketInfo.nextPowerOfTwo}`}
               </span>
             </div>
@@ -341,13 +344,13 @@ export function CompetitorsManager({
         )}
       </div>
 
-      {/* QA Demo Interactive Toolbar (Bloco S1-T06) */}
-      {isDemo && (
+      {/* QA Demo Interactive Toolbar (Hidden unless ?debug=1) */}
+      {isDemo && debugMode && (
         <div className="bg-[#171619] border border-[#D9A773]/40 rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-2 text-xs text-[#D9A773] min-w-0">
             <FlaskConical className="w-4 h-4 shrink-0" />
             <span className="truncate">
-              Modo QA Ativo: alterações em memória — teste fotos WebP, seeds e overflow livremente.
+              Modo de demonstração interativo — alterações locais temporárias.
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -364,12 +367,12 @@ export function CompetitorsManager({
               onClick={() => {
                 soundEngine.playClick();
                 resetDemoQaPlayers();
-                pushToast('Estresse QA restaurado', '16 atletas originais recarregados.', 'accent');
+                pushToast('Lista restaurada', '16 atletas originais recarregados.', 'accent');
               }}
               className="min-h-[40px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>Reset QA</span>
+              <span>Restaurar Lista</span>
             </button>
           </div>
         </div>
@@ -380,11 +383,14 @@ export function CompetitorsManager({
         <AchievementsGallery
           players={sortedPlayers}
           onSelectPlayer={(p) => setDetailPlayerId(p.id)}
-          onTriggerTestUnlock={(ach) =>
-            onTriggerAchievementOverlay(
-              ach,
-              sortedPlayers[0]?.name || 'Maximiliano Constantino Albuquerque-Neto'
-            )
+          onTriggerTestUnlock={
+            debugMode
+              ? (ach) =>
+                  onTriggerAchievementOverlay(
+                    ach,
+                    sortedPlayers[0]?.name || 'Maximiliano Constantino Albuquerque-Neto'
+                  )
+              : undefined
           }
         />
       ) : loading ? (
@@ -412,7 +418,7 @@ export function CompetitorsManager({
             <p className="text-sm text-[#8E8985]">
               {searchTerm.trim()
                 ? 'Tente outro termo de nome, apelido ou equipe.'
-                : 'Cadastre atletas individualmente com foto WebP 1:1 ou importe toda a lista de uma vez.'}
+                : 'Cadastre atletas individualmente com foto ou importe toda a lista de uma vez.'}
             </p>
           </div>
           {!searchTerm.trim() && (
@@ -540,7 +546,7 @@ export function CompetitorsManager({
                         type="button"
                         disabled={globalIdx <= 0}
                         onClick={() => handleMoveSeed(player, 'up')}
-                        aria-label={`Subir seed de ${player.name}`}
+                        aria-label={`Subir cabeça de chave de ${player.name}`}
                         className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] disabled:opacity-30 flex items-center justify-center shrink-0"
                       >
                         <ArrowUp className="w-3.5 h-3.5 shrink-0" />
@@ -549,7 +555,7 @@ export function CompetitorsManager({
                         type="button"
                         disabled={globalIdx >= sortedPlayers.length - 1}
                         onClick={() => handleMoveSeed(player, 'down')}
-                        aria-label={`Descer seed de ${player.name}`}
+                        aria-label={`Descer cabeça de chave de ${player.name}`}
                         className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] disabled:opacity-30 flex items-center justify-center shrink-0"
                       >
                         <ArrowDown className="w-3.5 h-3.5 shrink-0" />

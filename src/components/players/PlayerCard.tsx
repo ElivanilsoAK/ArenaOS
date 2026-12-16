@@ -265,8 +265,8 @@ export function PlayerCard({
                       type="button"
                       disabled={!canMoveUp}
                       onClick={() => onMoveSeed(player, 'up')}
-                      aria-label={`Subir seed de ${player.name}`}
-                      title="Subir seed"
+                      aria-label={`Subir cabeça de chave de ${player.name}`}
+                      title="Subir cabeça de chave"
                       className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#5A5552] disabled:opacity-30 flex items-center justify-center shrink-0 transition-colors"
                     >
                       <ArrowUp className="w-3.5 h-3.5 shrink-0" />
@@ -275,8 +275,8 @@ export function PlayerCard({
                       type="button"
                       disabled={!canMoveDown}
                       onClick={() => onMoveSeed(player, 'down')}
-                      aria-label={`Descer seed de ${player.name}`}
-                      title="Descer seed"
+                      aria-label={`Descer cabeça de chave de ${player.name}`}
+                      title="Descer cabeça de chave"
                       className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#5A5552] disabled:opacity-30 flex items-center justify-center shrink-0 transition-colors"
                     >
                       <ArrowDown className="w-3.5 h-3.5 shrink-0" />

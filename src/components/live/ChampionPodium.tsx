@@ -94,7 +94,7 @@ export function ChampionPodium({
         <div className="min-w-0 space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#D9A773]">
             <Crown className="w-4 h-4 shrink-0" />
-            <span>{isPreview ? 'Preview QA · Pódio Oficial do Torneio' : 'Pódio Oficial do Campeão'}</span>
+            <span>{isPreview ? 'Prévia · Pódio Oficial do Torneio' : 'Pódio Oficial do Campeão'}</span>
           </div>
           <h2 className="font-editorial text-xl sm:text-3xl font-extrabold text-[#F4EFE6] safe-text-clamp">
             {championshipName}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 
 interface State {
   hasError: boolean;
@@ -13,15 +14,10 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   static getDerivedStateFromError(error: Error): State {
-    let readable = error.message || 'Erro inesperado na aplicação.';
-    try {
-      const parsed = JSON.parse(error.message);
-      if (parsed && typeof parsed.error === 'string') {
-        readable = `Permissão ou sincronização Firestore (${parsed.operationType || 'op'}): ${parsed.error}`;
-      }
-    } catch {
-      // keep raw message
-    }
+    const readable = toFriendlyErrorMessage(
+      error,
+      'Ocorreu uma instabilidade temporária. Recarregue a página para continuar.'
+    );
     return { hasError: true, message: readable };
   }
 
@@ -42,7 +38,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             <div className="flex items-center gap-3 text-[#E11D48]">
               <AlertTriangle className="w-6 h-6 shrink-0" />
               <h1 className="font-editorial text-xl font-bold text-[#F4EFE6]">
-                Falha de Sincronização
+                Algo deu errado por aqui
               </h1>
             </div>
             <p className="text-sm text-[#8E8985] leading-relaxed break-words">

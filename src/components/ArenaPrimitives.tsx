@@ -54,7 +54,7 @@ export function ConnectionIndicator({ status }: { status: ConnectionStatus }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${config.color}`}
-      title={`Conexão Firestore: ${config.label}`}
+      title={`Status da conexão: ${config.label}`}
     >
       <Icon className={`w-3.5 h-3.5 shrink-0 ${config.iconColor}`} />
       <span>{config.label}</span>

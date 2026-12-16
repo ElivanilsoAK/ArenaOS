@@ -67,7 +67,8 @@ export interface AggregatedLeagueAthlete {
 interface LeagueRankingViewProps {
   championships: Championship[];
   includeDemoData: boolean;
-  onToggleDemoData: () => void;
+  onToggleDemoData?: () => void;
+  debugMode?: boolean;
 }
 
 function buildDemoLeagueDatasets(): ChampionshipDataset[] {
@@ -78,7 +79,7 @@ function buildDemoLeagueDatasets(): ChampionshipDataset[] {
     ...QA_STRESS_CHAMPIONSHIP,
     id: 'demo-league-snooker-2026',
     slug: QA_DEMO_SLUG,
-    name: 'Open Noturno de Sinuca Arena — Edição QA #02',
+    name: 'Open Noturno de Sinuca Arena 2026',
     sportId: 'billiards',
     presetId: 'snooker-direct-md5',
     format: 'knockout',
@@ -90,7 +91,7 @@ function buildDemoLeagueDatasets(): ChampionshipDataset[] {
     ...QA_STRESS_CHAMPIONSHIP,
     id: 'demo-league-eafc-2026',
     slug: QA_DEMO_SLUG,
-    name: 'Copa Relâmpago EA FC / FIFA — Edição QA #03',
+    name: 'Copa Relâmpago EA FC / FIFA 2026',
     sportId: 'ea-fc',
     presetId: 'eafc-single-match',
     format: 'quick_match',
@@ -177,6 +178,7 @@ export function LeagueRankingView({
   championships,
   includeDemoData,
   onToggleDemoData,
+  debugMode = false,
 }: LeagueRankingViewProps) {
   const [sportFilter, setSportFilter] = useState<string>('all');
   const [loading, setLoading] = useState(false);
@@ -384,28 +386,30 @@ export function LeagueRankingView({
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playClick();
-            onToggleDemoData();
-          }}
-          className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
-            includeDemoData
-              ? 'bg-[#D9A773] border-[#D9A773] text-[#0D0D0F]'
-              : 'bg-[#171619] border-[#2A282D] text-[#D9A773] hover:border-[#D9A773]'
-          }`}
-        >
-          <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-          <span>{includeDemoData ? 'Liga Demo QA Ativa' : 'Simular Liga Demo QA'}</span>
-        </button>
+        {debugMode && onToggleDemoData && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              onToggleDemoData();
+            }}
+            className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+              includeDemoData
+                ? 'bg-[#D9A773] border-[#D9A773] text-[#0D0D0F]'
+                : 'bg-[#171619] border-[#2A282D] text-[#D9A773] hover:border-[#D9A773]'
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+            <span>{includeDemoData ? 'Liga Demo QA Ativa' : 'Simular Liga Demo QA'}</span>
+          </button>
+        )}
       </div>
 
       {loading ? (
         <div className="rounded-2xl bg-[#171619] border border-[#2A282D] p-12 flex flex-col items-center justify-center gap-3 text-center">
           <Loader2 className="w-6 h-6 text-[#FF4D2A] animate-spin" />
           <p className="text-xs text-[#8E8985]">
-            Consolidando estatísticas entre edições no Firestore...
+            Consolidando estatísticas entre edições...
           </p>
         </div>
       ) : aggregatedAthletes.length === 0 ? (
@@ -419,20 +423,22 @@ export function LeagueRankingView({
             </h2>
             <p className="text-xs sm:text-sm text-[#8E8985]">
               Crie campeonatos ou Partidas Rápidas (X1) para alimentar automaticamente o Hall da
-              Fama, ou ative a Liga Demo QA para visualizar o ranking consolidado.
+              Fama e o ranking geral da sua liga.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              onToggleDemoData();
-            }}
-            className="min-h-[44px] px-5 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-2 hover:brightness-110 transition whitespace-nowrap"
-          >
-            <FlaskConical className="w-4 h-4 shrink-0" />
-            <span>Carregar Dados da Liga Demo QA</span>
-          </button>
+          {debugMode && onToggleDemoData && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onToggleDemoData();
+              }}
+              className="min-h-[44px] px-5 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-2 hover:brightness-110 transition whitespace-nowrap"
+            >
+              <FlaskConical className="w-4 h-4 shrink-0" />
+              <span>Carregar Dados de Exemplo</span>
+            </button>
+          )}
         </div>
       ) : (
         <>

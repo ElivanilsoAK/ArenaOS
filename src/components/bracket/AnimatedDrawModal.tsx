@@ -253,7 +253,7 @@ export function AnimatedDrawModal({
                         }`}
                       >
                         <ShieldCheck className="w-4 h-4 shrink-0" />
-                        <span className="truncate">Respeitar Seeds</span>
+                        <span className="truncate">Respeitar Cabeças de Chave</span>
                       </button>
 
                       <button
@@ -329,7 +329,7 @@ export function AnimatedDrawModal({
                             </span>
                             <span className="score-tabular font-semibold text-[#D9A773] shrink-0">
                               {match.isBye
-                                ? 'AVANÇO BYE'
+                                ? 'AVANÇO DIRETO'
                                 : `Mesa ${String(match.tableNumber).padStart(2, '0')}`}
                             </span>
                           </div>
@@ -359,7 +359,9 @@ export function AnimatedDrawModal({
                                       {player ? `#${player.seed}` : '—'}
                                     </span>
                                     <span className="text-xs sm:text-sm font-semibold truncate">
-                                      {player ? player.name : 'BYE (Folga Automática)'}
+                                      {player
+                                        ? player.name
+                                        : 'Avanço Direto · Passa direto para a próxima fase'}
                                     </span>
                                   </div>
                                   {isSelected && (

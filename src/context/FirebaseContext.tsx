@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, signInWithGoogle, signOutAccount } from '../lib/firebase';
 import { syncUserProfile } from '../lib/championshipService';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { ConnectionStatus } from '../types/arena';
 
 interface FirebaseContextValue {
@@ -68,14 +69,12 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
       soundEngine.playVictoryChord();
       return true;
     } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user') {
-        setAuthError('Janela de login fechada antes da conclusão.');
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError('O navegador bloqueou o pop-up do Google. Permita pop-ups para entrar.');
-      } else {
-        setAuthError('Não foi possível autenticar com o Google. Tente novamente.');
-      }
+      setAuthError(
+        toFriendlyErrorMessage(
+          error,
+          'Não foi possível entrar com sua conta Google. Tente novamente.'
+        )
+      );
       return false;
     } finally {
       setAuthLoading(false);

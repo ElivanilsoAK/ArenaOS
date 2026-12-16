@@ -77,7 +77,7 @@ export function ShareLinksModal({
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-[#D9A773] flex items-center gap-1.5">
                   <QrCode className="w-3.5 h-3.5 shrink-0" />
-                  <span>Links Independentes & QR Code</span>
+                  <span>Compartilhar & QR Code</span>
                 </p>
                 <h2
                   id="share-modal-title"
@@ -112,7 +112,7 @@ export function ShareLinksModal({
                   }`}
                 >
                   <Radio className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Telão & Torcida</span>
+                  <span className="truncate">Torcida & Telão</span>
                 </button>
                 <button
                   type="button"
@@ -127,7 +127,7 @@ export function ShareLinksModal({
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Gestão & Mesário</span>
+                  <span className="truncate">Organização & Mesário</span>
                 </button>
               </div>
 
@@ -146,17 +146,19 @@ export function ShareLinksModal({
                   <div>
                     <p className="text-xs text-[#8E8985]">
                       {activeTab === 'live'
-                        ? 'Link 2 · Público (somente leitura)'
-                        : 'Link 1 · Privado (conta Google do organizador)'}
+                        ? 'Acesso público · Sem necessidade de login'
+                        : 'Acesso privado · Conta Google do organizador'}
                     </p>
                     <h3 className="font-editorial text-lg font-bold text-[#F4EFE6] mt-0.5">
-                      {activeTab === 'live' ? 'Espectadores & Telão Ao Vivo' : 'Console de Gestão & Mesário'}
+                      {activeTab === 'live'
+                        ? 'Link Público da Torcida & Telão'
+                        : 'Acesso da Organização & Mesário'}
                     </h3>
                   </div>
                   <p className="text-xs text-[#8E8985] leading-relaxed">
                     {activeTab === 'live'
-                      ? 'Exiba em TVs, projetores ou compartilhe no grupo dos atletas. Atualização instantânea em tempo real.'
-                      : 'Use no computador ou com uma mão no celular à beira da mesa para marcar pontos e operar chaves.'}
+                      ? 'Compartilhe com os jogadores e espectadores ou abra na TV e projetores. Atualização instantânea em tempo real.'
+                      : 'Para gerenciar atletas, chaves e marcar pontos com uma mão no celular à beira da mesa.'}
                   </p>
                   <div className="flex items-center gap-2 bg-[#171619] border border-[#2A282D] rounded-xl px-3 py-2.5 min-w-0">
                     <span className="score-tabular text-xs text-[#F4EFE6] truncate flex-1">
@@ -175,7 +177,7 @@ export function ShareLinksModal({
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5 shrink-0" />
-                          <span>Copiar</span>
+                          <span>Copiar Link</span>
                         </>
                       )}
                     </button>
@@ -183,21 +185,21 @@ export function ShareLinksModal({
                 </div>
               </div>
 
-              {/* Dual quick copy bar */}
+              {/* Dual quick action bar */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <a
                   href={`/live/${slug}`}
                   className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:brightness-110 transition whitespace-nowrap"
                 >
                   <ExternalLink className="w-4 h-4 shrink-0" />
-                  <span>Abrir Telão /live</span>
+                  <span>Abrir Telão</span>
                 </a>
                 <a
                   href={`/admin/${slug}`}
                   className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#5A5552] transition whitespace-nowrap"
                 >
                   <ExternalLink className="w-4 h-4 shrink-0 text-[#D9A773]" />
-                  <span>Abrir Painel /admin</span>
+                  <span>Abrir Painel</span>
                 </a>
               </div>
             </div>

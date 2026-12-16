@@ -18,6 +18,7 @@ function createResilientFirestore(): Firestore {
     return initializeFirestore(
       app,
       {
+        experimentalAutoDetectLongPolling: true,
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
@@ -87,17 +88,29 @@ export function handleFirestoreError(
 }
 
 export async function testConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-      return false;
-    }
-    // Permission denied from server confirms online connectivity with active security rules
-    return true;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
   }
+
+  const checkOnce = async (): Promise<boolean> => {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+      return true;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('the client is offline')) {
+        return false;
+      }
+      // Permission denied from server confirms online connectivity with active security rules
+      return true;
+    }
+  };
+
+  const firstAttempt = await checkOnce();
+  if (firstAttempt) return true;
+
+  // Retry once after IndexedDB persistentMultipleTabManager finishes lease negotiation
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  return checkOnce();
 }
 
 export async function signInWithGoogle() {
@@ -108,4 +121,4 @@ export async function signOutAccount() {
   return signOut(auth);
 }
 
-testConnection();
+void testConnection();

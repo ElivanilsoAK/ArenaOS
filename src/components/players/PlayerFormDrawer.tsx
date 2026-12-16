@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, Check, Sparkles, X } from 'lucide-react';
 import { MONOGRAM_STYLE_CONFIG, type ProcessedPortraitResult } from '../../lib/imageProcessor';
 import { PLAYER_LIMITS } from '../../lib/playerService';
+import { toFriendlyErrorMessage } from '../../lib/friendlyError';
 import { soundEngine } from '../../lib/soundEngine';
 import {
   createEmptyPlayerStats,
@@ -51,7 +52,7 @@ export function PlayerFormDrawer({
       setSeed(editingPlayer.seed);
       setPhotoDataUrl(editingPlayer.photoDataUrl);
       setMonogramStyle(editingPlayer.monogramStyle);
-      setPhotoInfoLabel(editingPlayer.photoDataUrl ? 'Foto ativa' : null);
+      setPhotoInfoLabel(editingPlayer.photoDataUrl ? 'Foto pronta para o card' : null);
     } else {
       setName('');
       setNickname('');
@@ -65,7 +66,7 @@ export function PlayerFormDrawer({
 
   const handleCropConfirm = (res: ProcessedPortraitResult) => {
     setPhotoDataUrl(res.dataUrl);
-    setPhotoInfoLabel(`${res.sizeKb} KB · ${res.format}`);
+    setPhotoInfoLabel('Foto pronta para o card');
     setCropperOpen(false);
   };
 
@@ -97,7 +98,7 @@ export function PlayerFormDrawer({
       );
       onClose();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Falha ao salvar competidor.');
+      setFormError(toFriendlyErrorMessage(err, 'Não foi possível salvar o competidor.'));
     } finally {
       setSaving(false);
     }
@@ -150,7 +151,7 @@ export function PlayerFormDrawer({
               <div className="px-5 sm:px-6 py-4 border-b border-[#2A282D] flex items-center justify-between gap-3 min-w-0">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[#D9A773] truncate">
-                    {editingPlayer ? 'Atualizar Card Editorial' : 'Forjar Novo Athlete Card'}
+                    {editingPlayer ? 'Atualizar Card do Atleta' : 'Novo Card do Atleta'}
                   </p>
                   <h2
                     id="player-drawer-title"
@@ -180,10 +181,10 @@ export function PlayerFormDrawer({
                     <div className="sm:col-span-7 space-y-3 min-w-0">
                       <div className="space-y-1">
                         <p className="text-xs font-semibold text-[#F4EFE6]">
-                          Retrato WebP Otimizado
+                          Foto do Atleta
                         </p>
                         <p className="text-xs text-[#8E8985]">
-                          Recorte quadrado 1:1 com compressão automática abaixo de 35 KB.
+                          Ajuste o enquadramento da foto para o card oficial do torneio.
                         </p>
                       </div>
 
@@ -294,7 +295,7 @@ export function PlayerFormDrawer({
                           htmlFor="player-seed"
                           className="text-xs font-semibold text-[#F4EFE6]"
                         >
-                          Seed Inicial
+                          Cabeça de Chave
                         </label>
                         <input
                           id="player-seed"
@@ -357,8 +358,8 @@ export function PlayerFormDrawer({
                       {saving
                         ? 'Salvando...'
                         : editingPlayer
-                          ? 'Atualizar Card'
-                          : 'Forjar Athlete Card'}
+                          ? 'Atualizar Atleta'
+                          : 'Salvar Atleta'}
                     </span>
                   </button>
                 </div>

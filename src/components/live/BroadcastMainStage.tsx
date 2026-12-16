@@ -257,7 +257,7 @@ export function BroadcastMainStage({
                   />
                 )}
                 <span className="score-tabular text-[11px] font-bold text-[#FF4D2A] truncate">
-                  {playerA ? `SEED #${String(playerA.seed).padStart(2, '0')}` : 'ATLETA A'}
+                  {playerA ? `#${String(playerA.seed).padStart(2, '0')}` : 'ATLETA A'}
                   {isLive && ui.hasServeIndicator && match.currentServer === 'A'
                     ? ` · ${ui.serveActiveLabel}`
                     : ''}
@@ -383,7 +383,7 @@ export function BroadcastMainStage({
                   />
                 )}
                 <span className="score-tabular text-[11px] font-bold text-[#D9A773] truncate">
-                  {playerB ? `SEED #${String(playerB.seed).padStart(2, '0')}` : 'ATLETA B'}
+                  {playerB ? `#${String(playerB.seed).padStart(2, '0')}` : 'ATLETA B'}
                   {isLive && ui.hasServeIndicator && match.currentServer === 'B'
                     ? ` · ${ui.serveActiveLabel}`
                     : ''}

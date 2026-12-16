@@ -22,7 +22,7 @@ export const NotFoundPage: React.FC = () => {
           </span>
         </Link>
         <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#8E8985]">
-          ERRO DE ROTA • 404
+          PÁGINA NÃO ENCONTRADA • 404
         </span>
       </header>
 
@@ -62,8 +62,8 @@ export const NotFoundPage: React.FC = () => {
       </main>
 
       <footer className="mx-auto flex w-full max-w-5xl items-center justify-between border-t border-[#2A282D] pt-5 font-mono text-[11px] uppercase tracking-[0.18em] text-[#5A5552]">
-        <span>ARENA OS • KINETIC EDITORIAL SPORT</span>
-        <span>LIVE BROADCAST ENGINE</span>
+        <span>ARENA OS • CAMPEONATOS AO VIVO</span>
+        <span>TRANSMISSÃO EM TEMPO REAL</span>
       </footer>
     </div>
   );

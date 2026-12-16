@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, FileSpreadsheet, Upload, X } from 'lucide-react';
 import { parseBulkImportText, type BulkImportRow } from '../../lib/playerService';
+import { toFriendlyErrorMessage } from '../../lib/friendlyError';
 import { soundEngine } from '../../lib/soundEngine';
 
 interface BulkImportModalProps {
@@ -32,7 +33,7 @@ export function BulkImportModal({ open, onClose, onImport }: BulkImportModalProp
       setRawText('');
       onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Erro ao importar lista.');
+      setErrorMsg(toFriendlyErrorMessage(err, 'Não foi possível importar a lista.'));
     } finally {
       setImporting(false);
     }
@@ -71,7 +72,7 @@ export function BulkImportModal({ open, onClose, onImport }: BulkImportModalProp
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#D9A773] inline-flex items-center gap-1.5">
                   <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                  <span>Importação em Lote (writeBatch)</span>
+                  <span>Importação Rápida de Lista</span>
                 </p>
                 <h2
                   id="bulk-import-title"

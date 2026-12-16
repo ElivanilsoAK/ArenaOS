@@ -25,6 +25,7 @@ import {
   slugifyChampionshipName,
 } from '../lib/championshipService';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { Championship, ChampionshipFormat, RulesConfig } from '../types/arena';
 import { useToast } from './ToastProvider';
 
@@ -138,11 +139,14 @@ export function CreateChampionshipWizard({
       setCreatedChamp(champ);
       setStep(4);
       soundEngine.playVictoryChord();
-      pushToast('Campeonato criado no Firestore', champ.name, 'bronze');
+      pushToast('Campeonato criado com sucesso', champ.name, 'bronze');
       onCreated(champ);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erro ao criar campeonato.';
-      pushToast('Falha ao salvar campeonato', message, 'critical');
+      pushToast(
+        'Não foi possível criar o campeonato',
+        toFriendlyErrorMessage(err, 'Verifique sua conexão e tente novamente.'),
+        'critical'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -157,10 +161,14 @@ export function CreateChampionshipWizard({
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(type);
-      pushToast(type === 'live' ? 'Link /live copiado' : 'Link /admin copiado', url, 'accent');
+      pushToast(
+        type === 'live' ? 'Link da torcida copiado' : 'Link da organização copiado',
+        url,
+        'accent'
+      );
       window.setTimeout(() => setCopiedLink(null), 2000);
     } catch {
-      pushToast('Copie manualmente', url, 'critical');
+      pushToast('Copie o link manualmente', url, 'critical');
     }
   };
 
@@ -198,16 +206,16 @@ export function CreateChampionshipWizard({
             <div className="px-6 py-5 border-b border-[#2A282D] flex items-center justify-between gap-4 min-w-0">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#8E8985]">
-                  {step < 4 ? `Etapa ${step} de 3 · Novo Campeonato` : 'Campeonato Provisionado'}
+                  {step < 4 ? `Etapa ${step} de 3 · Novo Campeonato` : 'Campeonato Pronto'}
                 </p>
                 <h2
                   id="wizard-title"
                   className="font-editorial text-xl font-bold text-[#F4EFE6] truncate mt-0.5"
                 >
                   {step === 1 && 'Modalidade e Identidade'}
-                  {step === 2 && `Regras · ${selectedSport.name}`}
+                  {step === 2 && `Modelo de Regras · ${selectedSport.name}`}
                   {step === 3 && `Formato e ${selectedSport.ui.venueUnitPlural}`}
-                  {step === 4 && 'Links Independentes Prontos'}
+                  {step === 4 && 'Links de Acesso Prontos'}
                 </h2>
               </div>
               <button
@@ -282,7 +290,7 @@ export function CreateChampionshipWizard({
 
                   <div className="space-y-2">
                     <label htmlFor="champ-slug" className="text-sm font-semibold text-[#F4EFE6]">
-                      Slug Personalizado (opcional)
+                      Código do Torneio (opcional)
                     </label>
                     <input
                       id="champ-slug"
@@ -290,18 +298,18 @@ export function CreateChampionshipWizard({
                       value={customSlug}
                       maxLength={BLUEPRINT_LIMITS.SLUG_MAX}
                       onChange={(e) => setCustomSlug(e.target.value)}
-                      placeholder="ex: copa-arena-2026"
+                      placeholder="Ex: copa-verao-2026"
                       className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6] placeholder:text-[#5A5552] score-tabular text-xs focus:border-[#FF4D2A] transition-colors"
                     />
                     <p className="text-xs text-[#8E8985] truncate">
-                      Prévia do telão público:{' '}
-                      <span className="score-tabular text-[#D9A773]">/live/{previewSlug}</span>
+                      Código para a torcida acompanhar:{' '}
+                      <span className="score-tabular text-[#D9A773]">{previewSlug}</span>
                     </p>
                   </div>
 
                   <div className="space-y-3">
                     <p className="text-sm font-semibold text-[#F4EFE6]">
-                      Modalidade (Arquitetura SportPresets)
+                      Escolha a Modalidade
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {SPORT_PRESETS.map((sport) => {
@@ -399,7 +407,7 @@ export function CreateChampionshipWizard({
                             : 'bg-[#0D0D0F] text-[#F4EFE6] border-[#2A282D] hover:border-[#5A5552]'
                         }`}
                       >
-                        {showCustomRules ? 'Modo Custom Ativo' : 'Customizar'}
+                        {showCustomRules ? 'Personalizado' : 'Personalizar'}
                       </button>
                     </div>
 
@@ -598,7 +606,9 @@ export function CreateChampionshipWizard({
                       className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-between gap-4 text-left hover:border-[#5A5552] transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#F4EFE6]">Telão Público (/live)</p>
+                        <p className="text-sm font-semibold text-[#F4EFE6]">
+                          Telão Público da Torcida
+                        </p>
                         <p className="text-xs text-[#8E8985]">
                           {isPublic ? 'Torcida acessa sem login' : 'Restrito ao organizador'}
                         </p>
@@ -648,13 +658,13 @@ export function CreateChampionshipWizard({
                     <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
                       <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D9A773]">
                         <Trophy className="w-4 h-4 shrink-0" />
-                        <span>Salvo na sua conta Firebase</span>
+                        <span>Salvo automaticamente na sua conta Google</span>
                       </div>
                       <h3 className="font-editorial text-xl font-bold text-[#F4EFE6] break-words">
                         {createdChamp.name}
                       </h3>
                       <p className="text-xs text-[#8E8985]">
-                        Escaneie o QR Code na TV ou compartilhe os dois links independentes abaixo.
+                        Escaneie o QR Code na TV ou compartilhe os acessos abaixo.
                       </p>
                     </div>
                   </div>
@@ -664,7 +674,7 @@ export function CreateChampionshipWizard({
                     <div className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-[#D9A773]">
-                          Link 1 · Gestão & Mesário (Privado)
+                          Acesso da Organização & Mesário
                         </span>
                         <button
                           type="button"
@@ -676,9 +686,12 @@ export function CreateChampionshipWizard({
                           ) : (
                             <Copy className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{copiedLink === 'admin' ? 'Copiado' : 'Copiar'}</span>
+                          <span>{copiedLink === 'admin' ? 'Copiado' : 'Copiar Link'}</span>
                         </button>
                       </div>
+                      <p className="text-[11px] text-[#8E8985]">
+                        Para gerenciar atletas, chaves e marcar pontos na mesa.
+                      </p>
                       <p className="score-tabular text-xs text-[#8E8985] truncate">{adminUrl}</p>
                     </div>
 
@@ -686,7 +699,7 @@ export function CreateChampionshipWizard({
                     <div className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-[#FF4D2A]">
-                          Link 2 · Espectadores & Telão (Público)
+                          Link Público da Torcida & Telão
                         </span>
                         <button
                           type="button"
@@ -698,9 +711,12 @@ export function CreateChampionshipWizard({
                           ) : (
                             <Copy className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{copiedLink === 'live' ? 'Copiado' : 'Copiar'}</span>
+                          <span>{copiedLink === 'live' ? 'Copiado' : 'Copiar Link'}</span>
                         </button>
                       </div>
+                      <p className="text-[11px] text-[#8E8985]">
+                        Compartilhe com os jogadores e espectadores ou abra na TV.
+                      </p>
                       <p className="score-tabular text-xs text-[#8E8985] truncate">{liveUrl}</p>
                     </div>
                   </div>
@@ -746,7 +762,7 @@ export function CreateChampionshipWizard({
                       className="min-h-[44px] px-5 py-2 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-sm font-semibold inline-flex items-center gap-2 hover:brightness-110 disabled:opacity-50 whitespace-nowrap shrink-0 transition"
                     >
                       <Check className="w-4 h-4 shrink-0" />
-                      <span>{submitting ? 'Provisionando...' : 'Criar Campeonato'}</span>
+                      <span>{submitting ? 'Criando torneio...' : 'Criar Campeonato'}</span>
                     </button>
                   )}
                 </>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Award,
   Bell,
@@ -31,6 +31,7 @@ import {
   QA_STRESS_PLAYERS,
 } from '../data/sportPresets';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { Championship } from '../types/arena';
 import type { Match } from '../types/match';
 import type { Player } from '../types/player';
@@ -64,10 +65,12 @@ const AUTO_CYCLE_SECONDS = 15;
 
 export function LiveSpectatorPage() {
   const { slug = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const { setConnectionStatus, muted, toggleMute } = useFirebase();
   const { pushToast } = useToast();
 
   const isDemo = slug === QA_DEMO_SLUG;
+  const isDebugMode = searchParams.get('debug') === '1';
   const [championship, setChampionship] = useState<Championship | null>(
     isDemo ? QA_STRESS_CHAMPIONSHIP : null
   );
@@ -139,7 +142,7 @@ export function LiveSpectatorPage() {
       (err) => {
         setLoading(false);
         setConnectionStatus('reconnecting');
-        pushToast('Conexão com o telão interrompida', err.message, 'critical');
+        pushToast('Conexão com o telão interrompida', toFriendlyErrorMessage(err), 'critical');
       }
     );
     return unsub;
@@ -514,17 +517,20 @@ export function LiveSpectatorPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Auto-Cycle TV Mode Toggle */}
+            {/* TV Auto-Cycle Toggle */}
             <button
               type="button"
+              title="Alternância Automática (Modo TV)"
               onClick={() => {
                 soundEngine.playClick();
                 setAutoCycle((v) => !v);
                 setCycleProgress(0);
                 pushToast(
-                  !autoCycle ? 'Modo Telão (Auto-Cycle 15s) ativado' : 'Modo Telão manual',
                   !autoCycle
-                    ? 'Alterna automaticamente com pausa inteligente em Match Point e VS Clash.'
+                    ? 'Alternância Automática (Modo TV) ativada'
+                    : 'Alternância Automática desativada',
+                  !autoCycle
+                    ? 'Alterna as telas automaticamente e pausa nos momentos decisivos.'
                     : undefined,
                   'bronze'
                 );
@@ -540,8 +546,8 @@ export function LiveSpectatorPage() {
                 {autoCycle
                   ? autoCyclePaused
                     ? 'Pausado (Clímax)'
-                    : 'Auto-Cycle 15s'
-                  : 'Modo Telão 15s'}
+                    : 'Modo TV Ativo'
+                  : 'Modo TV'}
               </span>
             </button>
 
@@ -580,15 +586,15 @@ export function LiveSpectatorPage() {
               Transmissão não encontrada
             </h1>
             <p className="text-sm text-[#8E8985]">
-              Este campeonato pode estar privado ou o link{' '}
-              <span className="score-tabular">/live/{slug}</span> ainda não foi criado.
+              Este campeonato pode estar privado ou o código{' '}
+              <span className="score-tabular text-[#F4EFE6]">{slug}</span> ainda não foi criado.
             </p>
             <Link
               to={`/live/${QA_DEMO_SLUG}`}
               className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-sm font-semibold"
             >
               <Tv className="w-4 h-4 shrink-0" />
-              <span>Abrir Telão Demo QA</span>
+              <span>Ver Torneio de Exemplo</span>
             </Link>
           </div>
         ) : (
@@ -872,8 +878,8 @@ export function LiveSpectatorPage() {
               </div>
             )}
 
-            {/* Discrete QA Preview Bar exclusively on /live/demo-qa-stress */}
-            {isDemo && (
+            {/* Discrete Preview Bar (Hidden unless ?debug=1) */}
+            {isDemo && isDebugMode && (
               <div className="rounded-2xl bg-[#171619] border border-[#2A282D] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D9A773]">

@@ -101,7 +101,7 @@ export function VsClashOverlay({
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] score-tabular font-bold">
                   <span className="px-2 py-0.5 rounded-md bg-[#FF4D2A] text-[#0D0D0F]">
-                    SEED #{String(playerA.seed).padStart(2, '0')}
+                    #{String(playerA.seed).padStart(2, '0')}
                   </span>
                   <span className="text-[#D9A773]">WR {getWinRate(playerA)}</span>
                 </div>
@@ -159,7 +159,7 @@ export function VsClashOverlay({
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center md:justify-end gap-2 text-[11px] score-tabular font-bold">
                   <span className="px-2 py-0.5 rounded-md bg-[#D9A773] text-[#0D0D0F]">
-                    SEED #{String(playerB.seed).padStart(2, '0')}
+                    #{String(playerB.seed).padStart(2, '0')}
                   </span>
                   <span className="text-[#FF4D2A]">WR {getWinRate(playerB)}</span>
                 </div>

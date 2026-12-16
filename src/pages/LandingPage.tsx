@@ -71,7 +71,7 @@ export function LandingPage() {
     e.preventDefault();
     const clean = normalizeSlugInput(slugInput);
     if (clean.length < 3) {
-      setSlugFeedback('Digite o código/slug do campeonato (mínimo de 3 caracteres).');
+      setSlugFeedback('Digite o código do campeonato (mínimo de 3 caracteres).');
       return;
     }
 
@@ -91,7 +91,7 @@ export function LandingPage() {
         navigate(`/live/${found.slug}`);
       } else {
         setSlugFeedback(
-          `Nenhum telão público encontrado para "/live/${clean}". Confira o código com o organizador ou teste o Telão Demo.`
+          `Nenhum torneio público encontrado com o código "${clean}". Confira o código com o organizador ou abra o Torneio de Exemplo.`
         );
       }
     } finally {
@@ -134,7 +134,7 @@ export function LandingPage() {
               href="#arquitetura"
               className="hover:text-[#F4EFE6] transition-colors whitespace-nowrap shrink-0"
             >
-              Dois Links
+              Como Funciona
             </a>
             <a
               href="#modalidades"
@@ -146,13 +146,7 @@ export function LandingPage() {
               to={`/live/${QA_DEMO_SLUG}`}
               className="hover:text-[#F4EFE6] transition-colors whitespace-nowrap shrink-0"
             >
-              Telão Demo
-            </Link>
-            <Link
-              to={`/admin/${QA_DEMO_SLUG}`}
-              className="hover:text-[#F4EFE6] transition-colors whitespace-nowrap shrink-0"
-            >
-              Estresse QA
+              Ver Torneio de Exemplo
             </Link>
           </nav>
 
@@ -196,11 +190,11 @@ export function LandingPage() {
                   <span aria-hidden="true" className="text-[#5A5552]">
                     ·
                   </span>
-                  <span>Tempo Real Firestore</span>
+                  <span>Placar em Tempo Real</span>
                   <span aria-hidden="true" className="text-[#5A5552]">
                     ·
                   </span>
-                  <span>Web & Mobile</span>
+                  <span>Celular, PC e TV</span>
                 </div>
 
                 <h1
@@ -211,8 +205,9 @@ export function LandingPage() {
                 </h1>
 
                 <p className="text-base sm:text-lg text-[#8E8985] leading-relaxed max-w-xl">
-                  Crie torneios na sua conta Google, opere a mesa com uma mão no celular e transmita
-                  placares, chaves e conquistas em tempo real para qualquer telão.
+                  Seus campeonatos ficam salvos automaticamente na sua conta Google. Opere a mesa
+                  com uma mão no celular e transmita placares, chaves e conquistas em tempo real
+                  para qualquer telão.
                 </p>
               </div>
 
@@ -232,7 +227,7 @@ export function LandingPage() {
                     ) : (
                       <>
                         <GoogleMonochromeMark />
-                        <span>{authLoading ? 'Autenticando...' : 'Entrar com Google'}</span>
+                        <span>{authLoading ? 'Conectando...' : 'Entrar com Google'}</span>
                       </>
                     )}
                   </button>
@@ -243,7 +238,7 @@ export function LandingPage() {
                     className="min-h-[52px] px-5 py-3 rounded-xl border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#5A5552] transition whitespace-nowrap"
                   >
                     <Tv className="w-4 h-4 text-[#D9A773] shrink-0" />
-                    <span>Ver Telão Demo</span>
+                    <span>Ver Torneio de Exemplo</span>
                   </Link>
                 </div>
 
@@ -299,7 +294,7 @@ export function LandingPage() {
 
                 <div className="bg-[#0D0D0F]/90 backdrop-blur-md border border-[#2A282D] rounded-xl p-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 min-w-0">
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#8E8985] truncate">Seed #01</p>
+                    <p className="text-[11px] text-[#8E8985] truncate">Cabeça #01</p>
                     <p className="font-editorial text-sm sm:text-base font-bold text-[#F4EFE6] truncate">
                       M. Albuquerque-Neto
                     </p>
@@ -310,7 +305,7 @@ export function LandingPage() {
                     <span>22</span>
                   </div>
                   <div className="min-w-0 text-right">
-                    <p className="text-[11px] text-[#8E8985] truncate">Seed #02</p>
+                    <p className="text-[11px] text-[#8E8985] truncate">Cabeça #02</p>
                     <p className="font-editorial text-sm sm:text-base font-bold text-[#F4EFE6] truncate">
                       V. Vasconcelos
                     </p>
@@ -344,7 +339,7 @@ export function LandingPage() {
                 <form onSubmit={handleEnterLiveSlug} className="space-y-3">
                   <div className="space-y-1.5">
                     <label htmlFor="spectator-slug-input" className="sr-only">
-                      Código ou slug do campeonato
+                      Código do torneio
                     </label>
                     <div className="relative">
                       <Search className="w-4 h-4 text-[#8E8985] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -356,15 +351,15 @@ export function LandingPage() {
                           setSlugInput(e.target.value);
                           if (slugFeedback) setSlugFeedback(null);
                         }}
-                        placeholder="Ex: copa-arena-2026 ou demo-qa-stress"
+                        placeholder="Ex: copa-verao-2026"
                         className="w-full min-h-[48px] pl-10 pr-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] focus:outline-none transition-colors"
                       />
                     </div>
                     {slugInput.trim() && (
                       <p className="text-[11px] text-[#8E8985] truncate">
-                        Destino normalizado:{' '}
+                        Código do torneio:{' '}
                         <span className="score-tabular text-[#D9A773]">
-                          /live/{normalizedPreview || '...'}
+                          {normalizedPreview || '...'}
                         </span>
                       </p>
                     )}
@@ -380,7 +375,7 @@ export function LandingPage() {
                     ) : (
                       <Tv className="w-4 h-4 shrink-0" />
                     )}
-                    <span>{checkingSlug ? 'Buscando Transmissão...' : 'Entrar no Telão'}</span>
+                    <span>{checkingSlug ? 'Buscando Transmissão...' : 'Acompanhar Ao Vivo'}</span>
                   </button>
                 </form>
 
@@ -396,7 +391,7 @@ export function LandingPage() {
                         to={`/live/${QA_DEMO_SLUG}`}
                         className="inline-flex items-center gap-1 font-bold text-[#D9A773] hover:text-[#FF4D2A]"
                       >
-                        <span>Abrir Telão Demo Ao Vivo</span>
+                        <span>Ver Torneio de Exemplo</span>
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </Link>
                     </div>
@@ -440,8 +435,8 @@ export function LandingPage() {
                         Nenhum torneio público marcado como Ao Vivo no momento.
                       </p>
                       <p className="text-xs text-[#8E8985]">
-                        Explore o Telão Demo com 16 atletas e placar em tempo real ou inicie o seu
-                        campeonato.
+                        Explore o Torneio de Exemplo com 16 atletas e placar em tempo real ou inicie
+                        o seu campeonato.
                       </p>
                     </div>
                     <Link
@@ -450,7 +445,7 @@ export function LandingPage() {
                       className="min-h-[44px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#FF4D2A] text-xs font-bold text-[#F4EFE6] inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Tv className="w-4 h-4 text-[#FF4D2A] shrink-0" />
-                      <span>Abrir Telão Demo</span>
+                      <span>Ver Torneio de Exemplo</span>
                     </Link>
                   </div>
                 ) : (
@@ -496,11 +491,11 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Architecture Section: Two Independent Links */}
+        {/* Two Independent Access Modes */}
         <section id="arquitetura" className="border-t border-[#2A282D]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
             <div className="max-w-2xl space-y-3 mb-12">
-              <p className="text-xs font-medium text-[#D9A773]">Arquitetura de Dois Links</p>
+              <p className="text-xs font-medium text-[#D9A773]">Dois Acessos Independentes</p>
               <h2 className="font-editorial text-2xl sm:text-4xl font-bold text-[#F4EFE6]">
                 Operação privada na mesa. Transmissão pública no telão.
               </h2>
@@ -513,12 +508,11 @@ export function LandingPage() {
                   <Lock className="w-4 h-4 text-[#D9A773] shrink-0" />
                 </div>
                 <h3 className="font-editorial text-lg font-bold text-[#F4EFE6]">
-                  Link 1 · Gestão & Mesário
+                  Acesso da Organização & Mesário
                 </h3>
                 <p className="text-sm text-[#8E8985] leading-relaxed">
-                  Rota <span className="score-tabular text-[#F4EFE6]">/admin/:slug</span> autenticada
-                  na sua conta Google. Console ergonômico para operar com uma mão no celular à beira
-                  da mesa.
+                  Painel privado conectado à sua conta Google para gerenciar atletas, chaves e
+                  marcar pontos com uma mão no celular à beira da mesa.
                 </p>
               </article>
 
@@ -528,12 +522,11 @@ export function LandingPage() {
                   <Radio className="w-4 h-4 text-[#FF4D2A] shrink-0" />
                 </div>
                 <h3 className="font-editorial text-lg font-bold text-[#F4EFE6]">
-                  Link 2 · Espectadores & Telão
+                  Link Público da Torcida & Telão
                 </h3>
                 <p className="text-sm text-[#8E8985] leading-relaxed">
-                  Rota <span className="score-tabular text-[#F4EFE6]">/live/:slug</span> 100% pública
-                  e somente leitura com sincronização instantânea para TVs, projetores e celulares da
-                  torcida.
+                  Compartilhe com os jogadores e espectadores ou abra na TV e projetores, com
+                  atualização instantânea e sem precisar fazer login.
                 </p>
               </article>
 
@@ -543,37 +536,36 @@ export function LandingPage() {
                   <Layers className="w-4 h-4 text-[#F4EFE6] shrink-0" />
                 </div>
                 <h3 className="font-editorial text-lg font-bold text-[#F4EFE6]">
-                  Motor Multi-Modalidades
+                  Múltiplas Modalidades
                 </h3>
                 <p className="text-sm text-[#8E8985] leading-relaxed">
-                  Regras completas ativas para Tênis de Mesa ITTF, Sinuca por Frames e EA FC/FIFA
-                  em Gols, desacopladas em{' '}
-                  <span className="score-tabular text-[#F4EFE6]">sportPresets</span>.
+                  Modelos de regras prontos para Tênis de Mesa, Sinuca por Frames e EA FC/FIFA em
+                  Gols, com opções oficiais e personalizáveis.
                 </p>
               </article>
             </div>
           </div>
         </section>
 
-        {/* Visual Muse Showcase */}
+        {/* Visual Showcase */}
         <section id="modalidades" className="border-t border-[#2A282D]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 space-y-5 min-w-0">
-                <p className="text-xs font-medium text-[#FF4D2A]">Identidade Muse & Editorial</p>
+                <p className="text-xs font-medium text-[#FF4D2A]">Cards de Atletas & Conquistas</p>
                 <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#F4EFE6]">
-                  Cada competidor vira um card editorial colecionável.
+                  Cada competidor vira um card colecionável.
                 </h2>
                 <p className="text-sm sm:text-base text-[#8E8985] leading-relaxed">
-                  Retratos com tratamento de estúdio, reflexo metálico em Champagne Bronze, selos de
-                  conquistas como Muralha e Fênix, e entrada VS Clash no telão ao iniciar cada duelo.
+                  Retratos de estúdio, acabamento metálico em bronze, selos de conquistas como
+                  Muralha e Fênix, e abertura de duelo no telão ao iniciar cada partida.
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
                   <Link
-                    to={`/admin/${QA_DEMO_SLUG}`}
+                    to={`/live/${QA_DEMO_SLUG}`}
                     className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#171619] border border-[#2A282D] text-sm font-semibold text-[#F4EFE6] hover:border-[#FF4D2A] inline-flex items-center gap-2 transition whitespace-nowrap"
                   >
-                    <span>Testar Painel QA (16 atletas)</span>
+                    <span>Ver Torneio de Exemplo</span>
                     <ExternalLink className="w-4 h-4 text-[#FF4D2A] shrink-0" />
                   </Link>
                 </div>
@@ -584,12 +576,12 @@ export function LandingPage() {
                   <EditorialImage
                     src={ARENA_ASSETS.athlete01}
                     alt="Retrato editorial de atleta de tênis de mesa"
-                    fallbackTitle="Seed #01"
+                    fallbackTitle="#01"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F] via-[#0D0D0F]/25 to-transparent" />
                   <div className="absolute bottom-0 inset-x-0 p-4 min-w-0">
-                    <p className="score-tabular text-[11px] text-[#FF4D2A]">SEED #01 · 92% WIN</p>
+                    <p className="score-tabular text-[11px] text-[#FF4D2A]">#01 · 92% VITÓRIAS</p>
                     <p className="font-editorial text-base sm:text-lg font-bold text-[#F4EFE6] truncate">
                       Maximiliano C.
                     </p>
@@ -600,12 +592,12 @@ export function LandingPage() {
                   <EditorialImage
                     src={ARENA_ASSETS.athlete02}
                     alt="Retrato editorial de atleta campeã de tênis de mesa"
-                    fallbackTitle="Seed #02"
+                    fallbackTitle="#02"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F] via-[#0D0D0F]/25 to-transparent" />
                   <div className="absolute bottom-0 inset-x-0 p-4 min-w-0">
-                    <p className="score-tabular text-[11px] text-[#D9A773]">SEED #02 · MURALHA</p>
+                    <p className="score-tabular text-[11px] text-[#D9A773]">#02 · MURALHA</p>
                     <p className="font-editorial text-base sm:text-lg font-bold text-[#F4EFE6] truncate">
                       Valentina B.
                     </p>
@@ -626,10 +618,10 @@ export function LandingPage() {
           </div>
           <div className="flex items-center gap-5">
             <Link to="/admin" className="hover:text-[#F4EFE6] transition-colors">
-              Hub do Organizador
+              Painel do Organizador
             </Link>
             <Link to={`/live/${QA_DEMO_SLUG}`} className="hover:text-[#F4EFE6] transition-colors">
-              Telão QA
+              Torneio de Exemplo
             </Link>
           </div>
         </div>

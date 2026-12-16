@@ -27,6 +27,7 @@ import {
   updateMatchState,
 } from '../../lib/matchService';
 import { soundEngine } from '../../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../../lib/friendlyError';
 import type { Championship } from '../../types/arena';
 import type { Match } from '../../types/match';
 import type { Player } from '../../types/player';
@@ -37,6 +38,7 @@ interface InteractiveBracketProps {
   championship: Championship;
   ownerId?: string;
   isDemo?: boolean;
+  debugMode?: boolean;
   readOnly?: boolean;
   players: Player[];
   matches: Match[];
@@ -51,6 +53,7 @@ export function InteractiveBracket({
   championship,
   ownerId = '',
   isDemo = false,
+  debugMode = false,
   readOnly = false,
   players,
   matches,
@@ -149,8 +152,8 @@ export function InteractiveBracket({
       );
     } catch (err) {
       pushToast(
-        'Erro ao salvar chave',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível salvar a chave',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -181,8 +184,8 @@ export function InteractiveBracket({
       );
     } catch (err) {
       pushToast(
-        'Erro ao gerar playoffs',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        'Não foi possível gerar o mata-mata',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     } finally {
@@ -198,7 +201,7 @@ export function InteractiveBracket({
     } catch (err) {
       pushToast(
         'Não foi possível trocar a mesa',
-        err instanceof Error ? err.message : 'Tente novamente.',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
         'critical'
       );
     }
@@ -250,7 +253,7 @@ export function InteractiveBracket({
           <div className="flex items-center gap-2 min-w-0">
             <span className="score-tabular font-semibold text-[#D9A773] shrink-0">
               {match.isBye
-                ? 'BYE'
+                ? 'AVANÇO DIRETO'
                 : `M${String(match.tableNumber).padStart(2, '0')}`}
             </span>
             <span className="text-[#5A5552]">·</span>
@@ -340,7 +343,11 @@ export function InteractiveBracket({
                           : 'text-[#5A5552] italic'
                     }`}
                   >
-                    {row.player ? row.player.name : match.isBye ? 'BYE (Folga)' : 'A definir'}
+                    {row.player
+                      ? row.player.name
+                      : match.isBye
+                        ? 'Avanço Direto · Passa direto para a próxima fase'
+                        : 'A definir'}
                   </span>
                 )}
               </div>
@@ -496,14 +503,14 @@ export function InteractiveBracket({
 
         {!readOnly && (
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {isDemo && (
+            {isDemo && debugMode && (
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
                   resetDemoQaMatches();
                   onFeatureMatch?.('qa-q1');
-                  pushToast('Chave QA restaurada', 'Quartas de Final 10 × 10 pronta para novo teste.', 'bronze');
+                  pushToast('Chave restaurada', 'Quartas de Final 10 × 10 pronta para novo teste.', 'bronze');
                 }}
                 className="min-h-[44px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
@@ -606,7 +613,7 @@ export function InteractiveBracket({
                     <Trophy className="w-4 h-4 shrink-0" />
                     <span>
                       {generatingPlayoffs
-                        ? 'Gerando Playoffs...'
+                        ? 'Gerando Mata-Mata...'
                         : 'Avançar Classificados para o Mata-Mata'}
                     </span>
                   </button>
@@ -801,7 +808,7 @@ export function InteractiveBracket({
                 <div className="flex items-center gap-2 pt-2">
                   <Trophy className="w-4 h-4 text-[#D9A773] shrink-0" />
                   <h3 className="font-editorial text-base font-extrabold text-[#F4EFE6]">
-                    Fase Eliminatória (Playoffs)
+                    Fase Eliminatória (Mata-Mata)
                   </h3>
                 </div>
               )}

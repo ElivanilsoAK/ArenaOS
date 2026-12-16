@@ -47,6 +47,7 @@ import {
   SPORT_PRESETS,
 } from '../data/sportPresets';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { AchievementDefinition } from '../types/achievement';
 import type { Championship, ChampionshipStatus } from '../types/arena';
 import type { Match } from '../types/match';
@@ -79,6 +80,7 @@ export function ChampionshipAdminPage() {
   const { pushToast } = useToast();
 
   const isDemo = slug === QA_DEMO_SLUG;
+  const isDebugMode = searchParams.get('debug') === '1';
   const requestedTab = searchParams.get('tab') as AdminTab | null;
   const requestedMatchId = searchParams.get('match');
 
@@ -162,13 +164,13 @@ export function ChampionshipAdminPage() {
       (err) => {
         setLoading(false);
         setConnectionStatus('reconnecting');
-        pushToast('Erro ao sincronizar campeonato', err.message, 'critical');
+        pushToast('Erro ao carregar campeonato', toFriendlyErrorMessage(err), 'critical');
       }
     );
     return unsub;
   }, [slug, isDemo, authReady, user, setConnectionStatus, pushToast]);
 
-  // Real-time Players Subscription (Firestore Client SDK or Demo QA Store)
+  // Real-time Players Subscription
   const championshipId = championship?.id;
   useEffect(() => {
     if (!championshipId) return;
@@ -184,13 +186,13 @@ export function ChampionshipAdminPage() {
       },
       (err) => {
         setPlayersLoading(false);
-        pushToast('Erro ao carregar competidores', err.message, 'critical');
+        pushToast('Erro ao carregar competidores', toFriendlyErrorMessage(err), 'critical');
       }
     );
     return unsub;
   }, [championshipId, isDemo, setConnectionStatus, pushToast]);
 
-  // Real-time Matches Subscription (Firestore Client SDK or Demo QA Store)
+  // Real-time Matches Subscription
   useEffect(() => {
     if (!championshipId) return;
     const unsub = subscribeToMatches(
@@ -202,7 +204,7 @@ export function ChampionshipAdminPage() {
         }
       },
       (err) => {
-        pushToast('Erro ao carregar partidas', err.message, 'critical');
+        pushToast('Erro ao carregar partidas', toFriendlyErrorMessage(err), 'critical');
       }
     );
     return unsub;
@@ -269,8 +271,8 @@ export function ChampionshipAdminPage() {
       rulesConfig: sport.defaultRules,
     });
     pushToast(
-      `Modalidade QA: ${sport.name}`,
-      `${getRulesSummaryLabel(sport.id, sport.defaultRules)} sincronizado com /live.`,
+      `Modalidade alterada: ${sport.name}`,
+      `${getRulesSummaryLabel(sport.id, sport.defaultRules)} atualizado no telão.`,
       'bronze'
     );
   };
@@ -289,20 +291,16 @@ export function ChampionshipAdminPage() {
         setChampionship((prev) =>
           prev ? { ...prev, name: trimmed, tablesCount: editTables } : prev
         );
-        pushToast('Identidade atualizada (Demo QA)', trimmed, 'bronze');
+        pushToast('Informações atualizadas', trimmed, 'bronze');
       } else {
         await updateChampionshipDetails(championship.id, {
           name: trimmed,
           tablesCount: editTables,
         });
-        pushToast('Alterações salvas no Firestore', trimmed, 'accent');
+        pushToast('Alterações salvas', trimmed, 'accent');
       }
     } catch (err) {
-      pushToast(
-        'Falha ao salvar alterações',
-        err instanceof Error ? err.message : 'Tente novamente.',
-        'critical'
-      );
+      pushToast('Falha ao salvar alterações', toFriendlyErrorMessage(err), 'critical');
     } finally {
       setSavingDetails(false);
     }
@@ -315,14 +313,10 @@ export function ChampionshipAdminPage() {
     soundEngine.playClick();
     try {
       await deleteChampionshipWithSubcollections(championship.id);
-      pushToast('Campeonato excluído', 'Torneio e subcoleções removidos.', 'accent');
+      pushToast('Campeonato excluído', 'Torneio, atletas e partidas removidos.', 'accent');
       navigate('/admin');
     } catch (err) {
-      pushToast(
-        'Erro ao excluir campeonato',
-        err instanceof Error ? err.message : 'Tente novamente.',
-        'critical'
-      );
+      pushToast('Erro ao excluir campeonato', toFriendlyErrorMessage(err), 'critical');
       setDeletingChamp(false);
     }
   };
@@ -333,18 +327,18 @@ export function ChampionshipAdminPage() {
       if (championship.isDemo) {
         setChampionship((prev) => (prev ? { ...prev, featuredMatchId: matchId } : prev));
         postDemoSync({ type: 'FEATURED_MATCH_UPDATED', featuredMatchId: matchId });
-        pushToast('Partida destacada no Telão (Demo QA)', 'Telão público sincronizado.', 'accent');
+        pushToast('Partida destacada no Telão', 'Telão da torcida atualizado.', 'accent');
         return;
       }
       try {
         await updateFeaturedMatch(championship.id, matchId);
-        pushToast('Partida destacada no Telão', 'O link /live foi atualizado em tempo real.', 'accent');
-      } catch (err) {
         pushToast(
-          'Falha ao destacar partida',
-          err instanceof Error ? err.message : 'Tente novamente.',
-          'critical'
+          'Partida destacada no Telão',
+          'O telão público foi atualizado em tempo real.',
+          'accent'
         );
+      } catch (err) {
+        pushToast('Falha ao destacar partida', toFriendlyErrorMessage(err), 'critical');
       }
     },
     [championship, pushToast]
@@ -353,21 +347,18 @@ export function ChampionshipAdminPage() {
   const handleStatusChange = async (next: ChampionshipStatus) => {
     if (!championship) return;
     soundEngine.playClick();
+    const label = next === 'live' ? 'Ao Vivo' : next === 'completed' ? 'Finalizado' : 'Rascunho';
     if (championship.isDemo) {
       setChampionship({ ...championship, status: next });
       postDemoSync({ type: 'CHAMPIONSHIP_STATUS_UPDATED', status: next });
-      pushToast('Status atualizado (Demo QA)', `Modo: ${next}`, 'bronze');
+      pushToast('Status atualizado', `Estado atual: ${label}`, 'bronze');
       return;
     }
     try {
       await updateChampionshipStatus(championship.id, next);
-      pushToast('Status sincronizado no Firestore', `Status: ${next}`, 'accent');
+      pushToast('Status atualizado', `Estado atual: ${label}`, 'accent');
     } catch (err) {
-      pushToast(
-        'Falha ao alterar status',
-        err instanceof Error ? err.message : 'Tente novamente.',
-        'critical'
-      );
+      pushToast('Falha ao alterar status', toFriendlyErrorMessage(err), 'critical');
     }
   };
 
@@ -380,10 +371,14 @@ export function ChampionshipAdminPage() {
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(key);
-      pushToast(key === 'live' ? 'Link /live copiado' : 'Link /admin copiado', url, 'accent');
+      pushToast(
+        key === 'live' ? 'Link da torcida copiado' : 'Link da organização copiado',
+        url,
+        'accent'
+      );
       window.setTimeout(() => setCopiedLink(null), 1800);
     } catch {
-      pushToast('Copie manualmente', url, 'critical');
+      pushToast('Copie o link manualmente', url, 'critical');
     }
   };
 
@@ -421,8 +416,8 @@ export function ChampionshipAdminPage() {
           </h2>
           <p className="score-tabular text-[11px] text-[#D9A773] truncate">
             {isDemo
-              ? `Modo Estresse QA · ${players.length} Atletas`
-              : `${players.length} inscritos · /admin/${slug}`}
+              ? `Torneio de Exemplo · ${players.length} Atletas`
+              : `${players.length} inscritos · Código: ${slug}`}
           </p>
         </div>
 
@@ -458,26 +453,28 @@ export function ChampionshipAdminPage() {
         </nav>
 
         <div className="p-3 border-t border-[#2A282D] space-y-2.5">
-          <button
-            type="button"
-            onClick={() =>
-              handleTriggerUnlockOverlay(
-                ACHIEVEMENTS_CATALOG[0],
-                featuredPlayerA.name
-              )
-            }
-            className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#D9A773] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Testar Selo Lendário</span>
-          </button>
+          {isDebugMode && (
+            <button
+              type="button"
+              onClick={() =>
+                handleTriggerUnlockOverlay(
+                  ACHIEVEMENTS_CATALOG[0],
+                  featuredPlayerA.name
+                )
+              }
+              className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#D9A773] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Testar Selo Lendário</span>
+            </button>
+          )}
 
           <Link
             to={`/live/${slug}`}
             className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#FF4D2A] text-xs font-semibold text-[#F4EFE6] flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
           >
             <Tv className="w-4 h-4 text-[#FF4D2A] shrink-0" />
-            <span>Abrir Telão /live</span>
+            <span>Abrir Telão</span>
           </Link>
 
           <div className="px-1 flex items-center justify-between gap-2">
@@ -542,7 +539,7 @@ export function ChampionshipAdminPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8E8985]">
                     <span className="text-[#D9A773] font-medium">
-                      {isDemo ? 'Dados de Estresse QA' : currentSport.name}
+                      {currentSport.name}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{getFormatLabel(championship.format)}</span>
@@ -705,7 +702,7 @@ export function ChampionshipAdminPage() {
                           Criar Nova Edição
                         </p>
                         <p className="font-editorial text-sm font-bold text-[#F4EFE6] truncate">
-                          Clonar Regras e Atletas WebP
+                          Copiar Regras e Atletas
                         </p>
                       </div>
                       <CopyPlus className="w-5 h-5 text-[#FF4D2A] shrink-0" />
@@ -715,10 +712,10 @@ export function ChampionshipAdminPage() {
                       type="button"
                       onClick={() => {
                         soundEngine.playClick();
-                        const res = downloadChampionshipBackupJson(championship, players, matches);
+                        downloadChampionshipBackupJson(championship, players, matches);
                         pushToast(
-                          'Backup JSON baixado',
-                          `${res.filename} (${res.sizeKb} KB · ${players.length} atletas, ${matches.length} jogos).`,
+                          'Cópia do torneio salva',
+                          `${players.length} atletas e ${matches.length} partidas salvos no arquivo.`,
                           'bronze'
                         );
                       }}
@@ -726,10 +723,10 @@ export function ChampionshipAdminPage() {
                     >
                       <div className="min-w-0 space-y-1">
                         <p className="text-xs font-semibold text-[#D9A773]">
-                          Portabilidade (.json)
+                          Cópia de Segurança
                         </p>
                         <p className="font-editorial text-sm font-bold text-[#F4EFE6] truncate">
-                          Exportar Backup Completo
+                          Salvar Cópia do Torneio
                         </p>
                       </div>
                       <Download className="w-5 h-5 text-[#D9A773] shrink-0" />
@@ -738,10 +735,10 @@ export function ChampionshipAdminPage() {
 
                   {/* Two Independent Links Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-[#171619] border border-[#2A282D] rounded-2xl p-5 space-y-3 min-w-0">
+                    <div className="bg-[#171619] border border-[#2A282D] rounded-2xl p-5 space-y-2.5 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#D9A773]">
-                          Link 1 · Gestão & Mesário (Privado)
+                        <span className="text-xs font-semibold text-[#D9A773] truncate">
+                          Acesso da Organização & Mesário
                         </span>
                         <button
                           type="button"
@@ -753,18 +750,21 @@ export function ChampionshipAdminPage() {
                           ) : (
                             <Copy className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{copiedLink === 'admin' ? 'Copiado' : 'Copiar'}</span>
+                          <span>{copiedLink === 'admin' ? 'Copiado' : 'Copiar Link'}</span>
                         </button>
                       </div>
+                      <p className="text-[11px] text-[#8E8985]">
+                        Para gerenciar atletas, chaves e marcar pontos na mesa.
+                      </p>
                       <p className="score-tabular text-xs text-[#8E8985] truncate bg-[#0D0D0F] border border-[#2A282D] rounded-xl px-3 py-2.5">
                         {adminUrl}
                       </p>
                     </div>
 
-                    <div className="bg-[#171619] border border-[#2A282D] rounded-2xl p-5 space-y-3 min-w-0">
+                    <div className="bg-[#171619] border border-[#2A282D] rounded-2xl p-5 space-y-2.5 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#FF4D2A]">
-                          Link 2 · Espectadores & Telão (Público)
+                        <span className="text-xs font-semibold text-[#FF4D2A] truncate">
+                          Link Público da Torcida & Telão
                         </span>
                         <button
                           type="button"
@@ -776,9 +776,12 @@ export function ChampionshipAdminPage() {
                           ) : (
                             <Copy className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{copiedLink === 'live' ? 'Copiado' : 'Copiar'}</span>
+                          <span>{copiedLink === 'live' ? 'Copiado' : 'Copiar Link'}</span>
                         </button>
                       </div>
+                      <p className="text-[11px] text-[#8E8985]">
+                        Compartilhe com os jogadores e espectadores ou abra na TV.
+                      </p>
                       <p className="score-tabular text-xs text-[#8E8985] truncate bg-[#0D0D0F] border border-[#2A282D] rounded-xl px-3 py-2.5">
                         {liveUrl}
                       </p>
@@ -929,8 +932,8 @@ export function ChampionshipAdminPage() {
                             Zona de Perigo · Exclusão Definitiva
                           </h2>
                           <p className="text-xs text-[#8E8985]">
-                            Exclui o campeonato e remove em lote todas as subcoleções de atletas e
-                            partidas no Firestore. Esta ação não pode ser desfeita.
+                            Exclui definitivamente o campeonato, seus atletas, chaves e placares.
+                            Esta ação não pode ser desfeita.
                           </p>
                         </div>
                       </div>
@@ -954,9 +957,7 @@ export function ChampionshipAdminPage() {
                             <Trash2 className="w-4 h-4 shrink-0" />
                           )}
                           <span>
-                            {deletingChamp
-                              ? 'Excluindo...'
-                              : 'Excluir Campeonato & Subcoleções'}
+                            {deletingChamp ? 'Excluindo...' : 'Excluir Campeonato'}
                           </span>
                         </button>
                       </div>
@@ -965,24 +966,26 @@ export function ChampionshipAdminPage() {
                 </div>
               )}
 
-              {/* TAB 2: FULL COMPETITORS MANAGEMENT (SPRINT 1) */}
+              {/* TAB 2: FULL COMPETITORS MANAGEMENT */}
               {activeTab === 'players' && (
                 <CompetitorsManager
                   championshipId={championship.id}
                   ownerId={user?.uid || championship.ownerId}
                   isDemo={isDemo}
+                  debugMode={isDebugMode}
                   players={players}
                   loading={playersLoading}
                   onTriggerAchievementOverlay={handleTriggerUnlockOverlay}
                 />
               )}
 
-              {/* TAB 3: INTERACTIVE BRACKET, STANDINGS & ANIMATED DRAW (SPRINT 2) */}
+              {/* TAB 3: INTERACTIVE BRACKET, STANDINGS & ANIMATED DRAW */}
               {activeTab === 'bracket' && (
                 <InteractiveBracket
                   championship={championship}
                   ownerId={user?.uid || championship.ownerId}
                   isDemo={isDemo}
+                  debugMode={isDebugMode}
                   players={players}
                   matches={matches}
                   featuredMatchId={championship.featuredMatchId || ''}
@@ -991,7 +994,7 @@ export function ChampionshipAdminPage() {
                 />
               )}
 
-              {/* TAB 4: MOBILE-FIRST & DESKTOP UMPIRE CONSOLE (SPRINT 2) */}
+              {/* TAB 4: MOBILE-FIRST & DESKTOP UMPIRE CONSOLE */}
               {activeTab === 'umpire' && (
                 <UmpireConsole
                   championship={championship}
@@ -1005,8 +1008,8 @@ export function ChampionshipAdminPage() {
                   onTriggerAchievementOverlay={handleTriggerUnlockOverlay}
                 />
               )}
-              {/* Discreet Multi-Sport QA Switcher (Demo Stress Mode Only) */}
-              {isDemo && (
+              {/* Discreet Multi-Sport Switcher (Hidden unless ?debug=1) */}
+              {isDemo && isDebugMode && (
                 <div className="rounded-2xl bg-[#171619] border border-[#D9A773]/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <FlaskConical className="w-4 h-4 text-[#D9A773] shrink-0 mt-0.5" />

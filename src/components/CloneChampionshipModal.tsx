@@ -4,6 +4,7 @@ import { Check, CopyPlus, Loader2, Users, X } from 'lucide-react';
 import { getRulesSummaryLabel, getSportPreset } from '../data/sportPresets';
 import { BLUEPRINT_LIMITS, duplicateChampionship } from '../lib/championshipService';
 import { soundEngine } from '../lib/soundEngine';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { Championship } from '../types/arena';
 import { useToast } from './ToastProvider';
 
@@ -42,7 +43,7 @@ export function CloneChampionshipModal({
     if (!ownerId) {
       pushToast(
         'Faça login com Google para clonar',
-        'A nova edição será salva diretamente na sua conta Firebase.',
+        'A nova edição será salva automaticamente na sua conta Google.',
         'critical'
       );
       return;
@@ -72,11 +73,7 @@ export function CloneChampionshipModal({
       onClose();
       onCloned(championship);
     } catch (err) {
-      pushToast(
-        'Falha ao clonar campeonato',
-        err instanceof Error ? err.message : 'Tente novamente.',
-        'critical'
-      );
+      pushToast('Falha ao clonar campeonato', toFriendlyErrorMessage(err), 'critical');
     } finally {
       setCloning(false);
     }
@@ -186,7 +183,7 @@ export function CloneChampionshipModal({
                   <Users className="w-4 h-4 text-[#FF4D2A] mt-0.5 shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#F4EFE6]">
-                      Copiar Lista de Atletas (com Fotos WebP e Seeds)
+                      Copiar Lista de Atletas (com Fotos e Cabeças de Chave)
                     </p>
                     <p className="text-xs text-[#8E8985] mt-0.5">
                       Estatísticas e conquistas começam zeradas na nova edição em rascunho.

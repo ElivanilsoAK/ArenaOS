@@ -171,7 +171,7 @@ export function PhotoCropperModal({
   const handleFile = (file: File | undefined | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrorMsg('Selecione um arquivo de imagem válido (JPG, PNG ou WebP).');
+      setErrorMsg('Selecione um arquivo de imagem válido.');
       return;
     }
     const reader = new FileReader();
@@ -233,8 +233,8 @@ export function PhotoCropperModal({
       });
       soundEngine.playPointPing();
       onConfirm(result);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Erro ao comprimir retrato.');
+    } catch {
+      setErrorMsg('Não foi possível processar esta foto. Tente outra imagem.');
     }
   };
 
@@ -270,7 +270,7 @@ export function PhotoCropperModal({
             <div className="px-5 py-4 border-b border-[#2A282D] flex items-center justify-between gap-3 min-w-0">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#D9A773] truncate">
-                  Retrato Editorial 1:1 · Compressão WebP (&lt;35 KB)
+                  Enquadramento do Card do Atleta
                 </p>
                 <h2
                   id="cropper-modal-title"
@@ -327,7 +327,7 @@ export function PhotoCropperModal({
                       Arraste a foto aqui ou selecione do aparelho
                     </p>
                     <p className="text-xs text-[#8E8985]">
-                      Recorte quadrado 400×400px e compressão automática WebP no navegador.
+                      Ajuste o enquadramento e o zoom da foto para o card do atleta.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -374,8 +374,8 @@ export function PhotoCropperModal({
                     <div className="flex items-center justify-between w-full max-w-[264px] text-xs">
                       <span className="text-[#8E8985]">Arraste para enquadrar</span>
                       {previewMeta && (
-                        <span className="score-tabular font-semibold text-[#D9A773] whitespace-nowrap">
-                          {previewMeta.sizeKb} KB · {previewMeta.format}
+                        <span className="font-semibold text-[#D9A773] whitespace-nowrap">
+                          Foto pronta para o card
                         </span>
                       )}
                     </div>
@@ -470,11 +470,7 @@ export function PhotoCropperModal({
                 className="min-h-[44px] px-5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-2 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition"
               >
                 <Check className="w-4 h-4 shrink-0" />
-                <span>
-                  {previewMeta
-                    ? `Confirmar (${previewMeta.sizeKb} KB)`
-                    : 'Confirmar Foto'}
-                </span>
+                <span>Confirmar Foto</span>
               </button>
             </div>
           </motion.div>
