@@ -103,7 +103,7 @@ export function BulkImportModal({ open, onClose, onImport }: BulkImportModalProp
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   placeholder={SAMPLE_PLACEHOLDER}
-                  className="w-full p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors resize-y"
+                  className="w-full p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] transition-colors resize-y"
                 />
               </div>
 
@@ -139,7 +139,7 @@ export function BulkImportModal({ open, onClose, onImport }: BulkImportModalProp
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#5A5552]">
+                  <p className="text-xs text-[#8E8985]/70">
                     Digite ou cole a lista acima para visualizar os competidores detectados.
                   </p>
                 )}

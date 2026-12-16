@@ -129,7 +129,7 @@ export function ChampionshipSummaryModal({
       `*${championship.name}*`,
       `Modalidade: ${sport.name} (${getRulesSummaryLabel(championship.sportId, championship.rulesConfig)})`,
       ``,
-      `*PODIO DA EDICAO*`,
+      `*PÓDIO DA EDIÇÃO*`,
       `1º Lugar: ${summaryData.champion?.name || 'Em definição'}`,
       `2º Lugar: ${summaryData.runnerUp?.name || 'Em definição'}`,
       `3º Lugar: ${summaryData.thirdPlace?.name || 'Em definição'}`,
@@ -211,7 +211,7 @@ export function ChampionshipSummaryModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar pôster resumo"
-                className="min-w-[38px] min-h-[38px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4 shrink-0" />
               </button>
@@ -224,14 +224,14 @@ export function ChampionshipSummaryModal({
                 className="rounded-2xl bg-[#0D0D0F] border border-[#D9A773]/60 p-6 sm:p-8 space-y-6 text-[#F4EFE6]"
               >
                 {/* Poster Masthead */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#2A282D] pb-5">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#2A282D] pb-5">
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF4D2A]">
                       <span>ARENA OS</span>
                       <span aria-hidden="true">·</span>
                       <span className="text-[#D9A773]">{sport.name}</span>
                     </div>
-                    <h3 className="font-editorial text-xl sm:text-2xl font-extrabold text-[#F4EFE6] leading-tight break-words">
+                    <h3 className="font-editorial text-xl sm:text-2xl font-extrabold text-[#F4EFE6] leading-tight break-normal">
                       {championship.name}
                     </h3>
                     <p className="text-xs text-[#8E8985] score-tabular">
@@ -257,16 +257,16 @@ export function ChampionshipSummaryModal({
                   <p className="text-[11px] font-bold uppercase tracking-widest text-[#D9A773]">
                     Quadro de Honra · Pódio Oficial
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* 1st Place */}
-                    <div className="rounded-2xl bg-[#171619] border border-[#D9A773] p-4 space-y-2">
+                    <div className="sm:col-span-2 rounded-2xl bg-[#171619] border border-[#D9A773] p-4 space-y-2 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="score-tabular text-xs font-extrabold text-[#D9A773]">
                           1º LUGAR
                         </span>
                         <Crown className="w-4 h-4 text-[#D9A773] shrink-0" />
                       </div>
-                      <p className="font-editorial text-base font-extrabold text-[#F4EFE6] break-words">
+                      <p className="font-editorial text-base sm:text-lg font-extrabold text-[#F4EFE6] break-normal">
                         {summaryData.champion?.name || 'Em definição'}
                       </p>
                       <p className="text-[11px] text-[#8E8985] truncate">
@@ -277,14 +277,17 @@ export function ChampionshipSummaryModal({
                     </div>
 
                     {/* 2nd Place */}
-                    <div className="rounded-2xl bg-[#171619] border border-[#FF4D2A]/50 p-4 space-y-2">
+                    <div className="rounded-2xl bg-[#171619] border border-[#FF4D2A]/50 p-4 space-y-2 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="score-tabular text-xs font-extrabold text-[#FF4D2A]">
                           2º LUGAR
                         </span>
                         <Trophy className="w-4 h-4 text-[#FF4D2A] shrink-0" />
                       </div>
-                      <p className="font-editorial text-sm font-extrabold text-[#F4EFE6] break-words">
+                      <p
+                        title={summaryData.runnerUp?.name || 'Em definição'}
+                        className="font-editorial text-sm font-extrabold text-[#F4EFE6] truncate"
+                      >
                         {summaryData.runnerUp?.name || 'Em definição'}
                       </p>
                       <p className="text-[11px] text-[#8E8985] truncate">
@@ -295,14 +298,17 @@ export function ChampionshipSummaryModal({
                     </div>
 
                     {/* 3rd Place */}
-                    <div className="rounded-2xl bg-[#171619] border border-[#2A282D] p-4 space-y-2">
+                    <div className="rounded-2xl bg-[#171619] border border-[#2A282D] p-4 space-y-2 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="score-tabular text-xs font-extrabold text-[#8E8985]">
                           3º LUGAR
                         </span>
                         <Award className="w-4 h-4 text-[#8E8985] shrink-0" />
                       </div>
-                      <p className="font-editorial text-sm font-extrabold text-[#F4EFE6] break-words">
+                      <p
+                        title={summaryData.thirdPlace?.name || 'Em definição'}
+                        className="font-editorial text-sm font-extrabold text-[#F4EFE6] truncate"
+                      >
                         {summaryData.thirdPlace?.name || 'Em definição'}
                       </p>
                       <p className="text-[11px] text-[#8E8985] truncate">
@@ -372,7 +378,7 @@ export function ChampionshipSummaryModal({
             </div>
 
             {/* Action Bar (hidden when printing) */}
-            <div className="px-5 py-4 border-t border-[#2A282D] bg-[#171619] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 print:hidden">
+            <div className="px-5 py-4 border-t border-[#2A282D] bg-[#171619] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-safe print:hidden">
               <button
                 type="button"
                 onClick={handleCopyWhatsApp}

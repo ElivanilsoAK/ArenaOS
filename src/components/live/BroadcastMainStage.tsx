@@ -52,24 +52,17 @@ export function BroadcastMainStage({
     return analyzeMatchState(match, championship.rulesConfig, championship.sportId);
   }, [match, championship.rulesConfig, championship.sportId]);
 
-  if (!match || !analysis) {
-    return (
-      <section className="rounded-3xl bg-[#171619] border border-[#2A282D] p-10 text-center space-y-3">
-        <Tv className="w-8 h-8 text-[#D9A773] mx-auto" />
-        <h2 className="font-editorial text-xl font-bold text-[#F4EFE6]">
-          Aguardando próxima partida no Palco Principal
-        </h2>
-        <p className="text-xs text-[#8E8985]">
-          Assim que o mesário iniciar um jogo, o placar aparecerá automaticamente em tempo real.
-        </p>
-      </section>
-    );
-  }
-
-  const isLive = match.status === 'live';
-  const isFinished = match.status === 'finished';
+  const isLive = match?.status === 'live';
+  const isFinished = match?.status === 'finished';
 
   const tensionState = useMemo(() => {
+    if (!match || !analysis) {
+      return {
+        tone: 'neutral' as const,
+        badge: 'PRÉ-JOGO NA ARENA',
+        borderClass: 'border-[#2A282D]',
+      };
+    }
     if (isFinished) {
       return {
         tone: 'bronze' as const,
@@ -116,12 +109,26 @@ export function BroadcastMainStage({
     analysis,
     isFinished,
     isLive,
-    match.sideSwapPending,
+    match,
     playerA,
     playerB,
     ui.periodLabel,
     ui.supportsSideSwap,
   ]);
+
+  if (!match || !analysis) {
+    return (
+      <section className="rounded-3xl bg-[#171619] border border-[#2A282D] p-10 text-center space-y-3">
+        <Tv className="w-8 h-8 text-[#D9A773] mx-auto" />
+        <h2 className="font-editorial text-xl font-bold text-[#F4EFE6]">
+          Aguardando próxima partida no Palco Principal
+        </h2>
+        <p className="text-xs text-[#8E8985]">
+          Assim que o mesário iniciar um jogo, o placar aparecerá automaticamente em tempo real.
+        </p>
+      </section>
+    );
+  }
 
   const momentumPlayer =
     match.momentumStreak.player === 'A'
@@ -153,7 +160,7 @@ export function BroadcastMainStage({
             <span className="font-editorial text-xs sm:text-sm font-bold text-[#F4EFE6] truncate">
               {match.roundLabel}
             </span>
-            <span aria-hidden="true" className="text-[#5A5552]">
+            <span aria-hidden="true" className="text-[#8E8985]/70">
               ·
             </span>
             <span className="score-tabular text-[11px] font-semibold text-[#D9A773] uppercase shrink-0">
@@ -171,7 +178,7 @@ export function BroadcastMainStage({
                   soundEngine.playClick();
                   onResetToOfficial();
                 }}
-                className="min-h-[34px] px-3 rounded-lg bg-[#D9A773] text-[#0D0D0F] text-[11px] font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap hover:brightness-110 transition"
+                className="min-h-[44px] px-3.5 rounded-lg bg-[#D9A773] text-[#0D0D0F] text-[11px] font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap hover:brightness-110 transition"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>Voltar ao Palco Oficial</span>
@@ -185,7 +192,7 @@ export function BroadcastMainStage({
                   soundEngine.playClick();
                   onReplayVs();
                 }}
-                className="min-h-[34px] px-3 rounded-lg bg-[#171619]/90 border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="min-h-[44px] px-3.5 rounded-lg bg-[#171619]/90 border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
                 <span>Rever VS</span>
@@ -304,7 +311,7 @@ export function BroadcastMainStage({
                 </AnimatePresence>
               </div>
 
-              <span className="font-editorial text-2xl sm:text-4xl font-bold text-[#5A5552] select-none">
+              <span className="font-editorial text-2xl sm:text-4xl font-bold text-[#8E8985]/70 select-none">
                 ×
               </span>
 
@@ -419,7 +426,7 @@ export function BroadcastMainStage({
               Parciais:
             </span>
             {match.setsHistory.length === 0 ? (
-              <span className="text-xs text-[#5A5552]">
+              <span className="text-xs text-[#8E8985]/70">
                 {ui.periodLabel} 1 em andamento
               </span>
             ) : (
@@ -435,7 +442,7 @@ export function BroadcastMainStage({
                   <span className={s.winner === 'A' ? 'text-[#FF4D2A] font-bold' : 'text-[#F4EFE6]'}>
                     {s.scoreA}
                   </span>
-                  <span className="text-[#5A5552]">–</span>
+                  <span className="text-[#8E8985]/70">–</span>
                   <span className={s.winner === 'B' ? 'text-[#D9A773] font-bold' : 'text-[#F4EFE6]'}>
                     {s.scoreB}
                   </span>

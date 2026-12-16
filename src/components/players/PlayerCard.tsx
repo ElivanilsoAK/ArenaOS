@@ -236,10 +236,10 @@ export function PlayerCard({
           </div>
 
           {/* Achievements Strip (max 4 + "+N") + Quick Admin Actions */}
-          <div className="flex items-center justify-between gap-2 min-w-0 pt-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 pt-0.5">
             <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
               {visibleAchievements.length === 0 ? (
-                <span className="text-[11px] text-[#5A5552] truncate">Sem selos ainda</span>
+                <span className="text-[11px] text-[#8E8985]/70 truncate">Sem selos ainda</span>
               ) : (
                 <>
                   {visibleAchievements.map((ach) => (
@@ -256,7 +256,7 @@ export function PlayerCard({
 
             {!readOnly && !compactPreview && (onEdit || onDelete || onMoveSeed) && (
               <div
-                className="flex items-center gap-1 shrink-0"
+                className="flex items-center gap-1.5 shrink-0"
                 onClick={(e) => e.stopPropagation()}
               >
                 {onMoveSeed && (
@@ -267,9 +267,9 @@ export function PlayerCard({
                       onClick={() => onMoveSeed(player, 'up')}
                       aria-label={`Subir cabeça de chave de ${player.name}`}
                       title="Subir cabeça de chave"
-                      className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#5A5552] disabled:opacity-30 flex items-center justify-center shrink-0 transition-colors"
+                      className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#8E8985]/60 disabled:opacity-30 flex items-center justify-center shrink-0 transition-colors"
                     >
-                      <ArrowUp className="w-3.5 h-3.5 shrink-0" />
+                      <ArrowUp className="w-4 h-4 shrink-0" />
                     </button>
                     <button
                       type="button"
@@ -277,9 +277,9 @@ export function PlayerCard({
                       onClick={() => onMoveSeed(player, 'down')}
                       aria-label={`Descer cabeça de chave de ${player.name}`}
                       title="Descer cabeça de chave"
-                      className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#5A5552] disabled:opacity-30 flex items-center justify-center shrink-0 transition-colors"
+                      className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#8E8985]/60 disabled:opacity-30 flex items-center justify-center shrink-0 transition-colors"
                     >
-                      <ArrowDown className="w-3.5 h-3.5 shrink-0" />
+                      <ArrowDown className="w-4 h-4 shrink-0" />
                     </button>
                   </>
                 )}
@@ -289,9 +289,9 @@ export function PlayerCard({
                     onClick={() => onEdit(player)}
                     aria-label={`Editar ${player.name}`}
                     title="Editar atleta"
-                    className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#D9A773] hover:border-[#D9A773]/60 flex items-center justify-center shrink-0 transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#D9A773] hover:border-[#D9A773]/60 flex items-center justify-center shrink-0 transition-colors"
                   >
-                    <Pencil className="w-3.5 h-3.5 shrink-0" />
+                    <Pencil className="w-4 h-4 shrink-0" />
                   </button>
                 )}
                 {onDelete && (
@@ -300,9 +300,9 @@ export function PlayerCard({
                     onClick={() => onDelete(player)}
                     aria-label={`Excluir ${player.name}`}
                     title="Excluir atleta"
-                    className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#E11D48] hover:border-[#E11D48]/60 flex items-center justify-center shrink-0 transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#E11D48] hover:border-[#E11D48]/60 flex items-center justify-center shrink-0 transition-colors"
                   >
-                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <Trash2 className="w-4 h-4 shrink-0" />
                   </button>
                 )}
               </div>

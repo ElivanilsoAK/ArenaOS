@@ -48,7 +48,7 @@ export function VsClashOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
-          className="fixed inset-0 z-[45] bg-[#0D0D0F]/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8 overflow-hidden"
+          className="fixed inset-0 z-[45] bg-[#0D0D0F]/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8 pb-safe overflow-hidden"
         >
           {/* Ambient radial glow strictly inside Arena OS palette */}
           <div
@@ -178,7 +178,7 @@ export function VsClashOverlay({
             <button
               type="button"
               onClick={onDismiss}
-              className="min-h-[40px] px-4 rounded-xl bg-[#171619] border border-[#2A282D] hover:border-[#F4EFE6] text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-[#171619] border border-[#2A282D] hover:border-[#F4EFE6] text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 transition-colors"
             >
               <FastForward className="w-3.5 h-3.5 shrink-0" />
               <span>Pular Abertura</span>

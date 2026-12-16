@@ -105,10 +105,10 @@ export function ChampionPodium({
           <button
             type="button"
             onClick={onClosePreview}
-            className="min-h-[40px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#F4EFE6] text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 shrink-0"
+            className="min-h-[44px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#F4EFE6] text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 shrink-0"
           >
             <X className="w-4 h-4 shrink-0" />
-            <span>Fechar Preview</span>
+            <span>Fechar Prévia</span>
           </button>
         )}
       </div>

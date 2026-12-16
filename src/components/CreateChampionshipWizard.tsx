@@ -222,7 +222,7 @@ export function CreateChampionshipWizard({
                 type="button"
                 onClick={resetAndClose}
                 aria-label="Fechar assistente"
-                className="min-w-[40px] min-h-[40px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
+                className="min-w-[44px] min-h-[44px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
               >
                 <X className="w-4 h-4 shrink-0" />
               </button>
@@ -284,7 +284,7 @@ export function CreateChampionshipWizard({
                       maxLength={BLUEPRINT_LIMITS.NAME_MAX}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ex: Copa Arena Open de Tênis de Mesa 2026"
-                      className="w-full min-h-[48px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6] placeholder:text-[#5A5552] text-sm focus:border-[#FF4D2A] transition-colors"
+                      className="w-full min-h-[48px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6] placeholder:text-[#8E8985]/60 text-sm focus:border-[#FF4D2A] transition-colors"
                     />
                   </div>
 
@@ -299,7 +299,7 @@ export function CreateChampionshipWizard({
                       maxLength={BLUEPRINT_LIMITS.SLUG_MAX}
                       onChange={(e) => setCustomSlug(e.target.value)}
                       placeholder="Ex: copa-verao-2026"
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6] placeholder:text-[#5A5552] score-tabular text-xs focus:border-[#FF4D2A] transition-colors"
+                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#F4EFE6] placeholder:text-[#8E8985]/60 score-tabular text-xs focus:border-[#FF4D2A] transition-colors"
                     />
                     <p className="text-xs text-[#8E8985] truncate">
                       Código para a torcida acompanhar:{' '}
@@ -322,10 +322,10 @@ export function CreateChampionshipWizard({
                             onClick={() => handleSelectSport(sport.id)}
                             className={`text-left p-4 rounded-xl border transition-all min-w-0 ${
                               selected
-                                ? 'bg-[#1F1D22] border-[#FF4D2A]'
+                                ? 'bg-[#2A282D]/60 border-[#FF4D2A]'
                                 : sport.comingSoon
                                   ? 'bg-[#0D0D0F]/60 border-[#2A282D]/60 opacity-55 cursor-not-allowed'
-                                  : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#5A5552]'
+                                  : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#8E8985]/60'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -370,8 +370,8 @@ export function CreateChampionshipWizard({
                           }}
                           className={`text-left p-4 rounded-xl border transition-all min-w-0 ${
                             active
-                              ? 'bg-[#1F1D22] border-[#FF4D2A]'
-                              : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#5A5552]'
+                              ? 'bg-[#2A282D]/60 border-[#FF4D2A]'
+                              : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#8E8985]/60'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -401,10 +401,10 @@ export function CreateChampionshipWizard({
                           soundEngine.playClick();
                           setShowCustomRules((prev) => !prev);
                         }}
-                        className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                        className={`min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
                           showCustomRules
                             ? 'bg-[#D9A773] text-[#0D0D0F] border-[#D9A773]'
-                            : 'bg-[#0D0D0F] text-[#F4EFE6] border-[#2A282D] hover:border-[#5A5552]'
+                            : 'bg-[#0D0D0F] text-[#F4EFE6] border-[#2A282D] hover:border-[#8E8985]/60'
                         }`}
                       >
                         {showCustomRules ? 'Personalizado' : 'Personalizar'}
@@ -429,7 +429,7 @@ export function CreateChampionshipWizard({
                             onChange={(e) =>
                               setRules((r) => ({ ...r, pointsPerSet: Number(e.target.value) || 1 }))
                             }
-                            className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                            className="w-full min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
                           />
                         </label>
                         <label className="space-y-1.5">
@@ -441,7 +441,7 @@ export function CreateChampionshipWizard({
                             onChange={(e) =>
                               setRules((r) => ({ ...r, bestOfSets: Number(e.target.value) }))
                             }
-                            className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                            className="w-full min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
                           >
                             {[1, 3, 5, 7, 9].map((n) => (
                               <option key={n} value={n}>
@@ -465,7 +465,7 @@ export function CreateChampionshipWizard({
                                     servesPerTurn: Number(e.target.value) || 2,
                                   }))
                                 }
-                                className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                                className="w-full min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
                               />
                             </label>
                             <label className="space-y-1.5">
@@ -481,7 +481,7 @@ export function CreateChampionshipWizard({
                                     deuceServesPerTurn: Number(e.target.value) || 1,
                                   }))
                                 }
-                                className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                                className="w-full min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
                               />
                             </label>
                             <label className="space-y-1.5">
@@ -499,7 +499,7 @@ export function CreateChampionshipWizard({
                                     switchSidesOnDecidingSetAt: Number(e.target.value) || 0,
                                   }))
                                 }
-                                className="w-full min-h-[42px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
+                                className="w-full min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] score-tabular text-sm text-[#F4EFE6]"
                               />
                             </label>
                           </>
@@ -509,7 +509,7 @@ export function CreateChampionshipWizard({
                             <button
                               type="button"
                               onClick={() => setRules((r) => ({ ...r, winByTwo: !r.winByTwo }))}
-                              className={`w-full min-h-[42px] px-3 rounded-lg border text-xs font-semibold transition-colors ${
+                              className={`w-full min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition-colors ${
                                 rules.winByTwo
                                   ? 'bg-[#FF4D2A]/15 border-[#FF4D2A] text-[#FF4D2A]'
                                   : 'bg-[#171619] border-[#2A282D] text-[#8E8985]'
@@ -545,8 +545,8 @@ export function CreateChampionshipWizard({
                             }}
                             className={`w-full text-left p-4 rounded-xl border transition-all flex items-center justify-between gap-4 min-w-0 ${
                               active
-                                ? 'bg-[#1F1D22] border-[#FF4D2A]'
-                                : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#5A5552]'
+                                ? 'bg-[#2A282D]/60 border-[#FF4D2A]'
+                                : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#8E8985]/60'
                             }`}
                           >
                             <div className="min-w-0">
@@ -557,7 +557,7 @@ export function CreateChampionshipWizard({
                             </div>
                             <span
                               className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                                active ? 'border-[#FF4D2A] bg-[#FF4D2A]' : 'border-[#5A5552]'
+                                active ? 'border-[#FF4D2A] bg-[#FF4D2A]' : 'border-[#8E8985]/60'
                               }`}
                             >
                               {active && <Check className="w-3 h-3 text-[#0D0D0F] shrink-0" />}
@@ -583,7 +583,7 @@ export function CreateChampionshipWizard({
                         <button
                           type="button"
                           onClick={() => setTablesCount((c) => Math.max(1, c - 1))}
-                          className="w-10 h-10 rounded-lg border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-bold hover:border-[#5A5552]"
+                          className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-bold hover:border-[#8E8985]/60"
                         >
                           -
                         </button>
@@ -593,7 +593,7 @@ export function CreateChampionshipWizard({
                         <button
                           type="button"
                           onClick={() => setTablesCount((c) => Math.min(32, c + 1))}
-                          className="w-10 h-10 rounded-lg border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-bold hover:border-[#5A5552]"
+                          className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-bold hover:border-[#8E8985]/60"
                         >
                           +
                         </button>
@@ -603,7 +603,7 @@ export function CreateChampionshipWizard({
                     <button
                       type="button"
                       onClick={() => setIsPublic((p) => !p)}
-                      className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-between gap-4 text-left hover:border-[#5A5552] transition-colors"
+                      className="p-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-between gap-4 text-left hover:border-[#8E8985]/60 transition-colors"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#F4EFE6]">
@@ -679,7 +679,7 @@ export function CreateChampionshipWizard({
                         <button
                           type="button"
                           onClick={() => copyUrl(adminUrl, 'admin')}
-                          className="inline-flex items-center gap-1 text-[#F4EFE6] hover:text-[#D9A773] whitespace-nowrap shrink-0"
+                          className="min-h-[44px] px-2 inline-flex items-center gap-1 text-[#F4EFE6] hover:text-[#D9A773] whitespace-nowrap shrink-0"
                         >
                           {copiedLink === 'admin' ? (
                             <Check className="w-3.5 h-3.5 shrink-0" />
@@ -704,7 +704,7 @@ export function CreateChampionshipWizard({
                         <button
                           type="button"
                           onClick={() => copyUrl(liveUrl, 'live')}
-                          className="inline-flex items-center gap-1 text-[#F4EFE6] hover:text-[#FF4D2A] whitespace-nowrap shrink-0"
+                          className="min-h-[44px] px-2 inline-flex items-center gap-1 text-[#F4EFE6] hover:text-[#FF4D2A] whitespace-nowrap shrink-0"
                         >
                           {copiedLink === 'live' ? (
                             <Check className="w-3.5 h-3.5 shrink-0" />
@@ -779,7 +779,7 @@ export function CreateChampionshipWizard({
                   <a
                     href={`/live/${createdChamp?.slug}`}
                     onClick={resetAndClose}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-[#5A5552] transition whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-[#8E8985]/60 transition whitespace-nowrap"
                   >
                     <ExternalLink className="w-4 h-4 shrink-0 text-[#D9A773]" />
                     <span>Abrir Telão Público</span>

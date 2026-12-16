@@ -116,7 +116,7 @@ export const InstallPwaBanner: React.FC<InstallPwaBannerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#2A282D] bg-[#0D0D0F] text-[#FF4D2A]">
-            <Smartphone className="h-4 w-4" />
+            <Smartphone className="h-4 w-4 shrink-0" />
           </div>
           <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D9A773]">
@@ -130,7 +130,7 @@ export const InstallPwaBanner: React.FC<InstallPwaBannerProps> = ({
               <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-[#F4EFE6] sm:text-sm">
                 <span>No iPhone/iPad: toque em</span>
                 <span className="inline-flex items-center gap-1 border border-[#2A282D] bg-[#0D0D0F] px-1.5 py-0.5 font-mono text-[11px] text-[#D9A773]">
-                  <Share className="h-3 w-3" />
+                  <Share className="h-3 w-3 shrink-0" />
                   Compartilhar
                 </span>
                 <span>→</span>
@@ -146,9 +146,9 @@ export const InstallPwaBanner: React.FC<InstallPwaBannerProps> = ({
               type="button"
               onClick={handleInstall}
               disabled={installing}
-              className="inline-flex min-h-[40px] items-center gap-2 bg-[#FF4D2A] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0D0D0F] transition hover:bg-[#FF6344] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-2 bg-[#FF4D2A] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0D0D0F] transition hover:brightness-110 disabled:opacity-60"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               {installing ? 'Instalando...' : 'Instalar App'}
             </button>
           )}
@@ -156,9 +156,9 @@ export const InstallPwaBanner: React.FC<InstallPwaBannerProps> = ({
             type="button"
             onClick={handleDismiss}
             aria-label="Dispensar aviso de instalação"
-            className="inline-flex h-10 w-10 items-center justify-center border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] transition hover:border-[#8E8985] hover:text-[#F4EFE6]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] transition hover:border-[#8E8985] hover:text-[#F4EFE6]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 shrink-0" />
           </button>
         </div>
       </div>

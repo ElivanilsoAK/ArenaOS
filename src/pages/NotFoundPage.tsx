@@ -8,13 +8,13 @@ export const NotFoundPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0D0D0F] text-[#F4EFE6] flex flex-col justify-between px-4 py-8 sm:px-8">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between border-b border-[#2A282D] pb-5">
+    <div className="min-h-screen bg-[#0D0D0F] text-[#F4EFE6] flex flex-col justify-between px-4 py-8 sm:px-8 pb-safe">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 border-b border-[#2A282D] pb-5">
         <Link
           to="/"
-          className="inline-flex items-center gap-3 text-[#F4EFE6] transition hover:text-[#FF4D2A]"
+          className="inline-flex min-h-[44px] items-center gap-3 text-[#F4EFE6] transition hover:text-[#FF4D2A]"
         >
-          <span className="flex h-9 w-9 items-center justify-center border border-[#2A282D] bg-[#171619] font-display text-sm font-extrabold text-[#FF4D2A]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#2A282D] bg-[#171619] font-display text-sm font-extrabold text-[#FF4D2A]">
             A
           </span>
           <span className="font-display text-base font-extrabold tracking-tight">
@@ -29,7 +29,7 @@ export const NotFoundPage: React.FC = () => {
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-start justify-center py-16">
         <div className="w-full border border-[#2A282D] bg-[#171619] p-6 sm:p-12">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.24em] text-[#D9A773]">
-            <Radio className="h-3.5 w-3.5 text-[#FF4D2A]" />
+            <Radio className="h-3.5 w-3.5 shrink-0 text-[#FF4D2A]" />
             <span>QUADRA NÃO LOCALIZADA</span>
           </div>
 
@@ -44,9 +44,9 @@ export const NotFoundPage: React.FC = () => {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               to="/"
-              className="inline-flex min-h-[48px] items-center gap-2.5 bg-[#FF4D2A] px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#0D0D0F] transition hover:bg-[#FF6344]"
+              className="inline-flex min-h-[48px] items-center gap-2.5 bg-[#FF4D2A] px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#0D0D0F] transition hover:brightness-110"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4 shrink-0" />
               Ir para a Home
             </Link>
 
@@ -54,14 +54,14 @@ export const NotFoundPage: React.FC = () => {
               to="/admin"
               className="inline-flex min-h-[48px] items-center gap-2.5 border border-[#2A282D] bg-[#0D0D0F] px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#F4EFE6] transition hover:border-[#D9A773] hover:text-[#D9A773]"
             >
-              <LayoutDashboard className="h-4 w-4" />
+              <LayoutDashboard className="h-4 w-4 shrink-0" />
               Abrir Painel do Organizador
             </Link>
           </div>
         </div>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl items-center justify-between border-t border-[#2A282D] pt-5 font-mono text-[11px] uppercase tracking-[0.18em] text-[#5A5552]">
+      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-[#2A282D] pt-5 pb-safe font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8985]">
         <span>ARENA OS • CAMPEONATOS AO VIVO</span>
         <span>TRANSMISSÃO EM TEMPO REAL</span>
       </footer>

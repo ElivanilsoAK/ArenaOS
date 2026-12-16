@@ -359,7 +359,7 @@ export function LeagueRankingView({
               soundEngine.playClick();
               setSportFilter('all');
             }}
-            className={`min-h-[38px] px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[44px] px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
               sportFilter === 'all'
                 ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                 : 'text-[#8E8985] hover:text-[#F4EFE6]'
@@ -375,7 +375,7 @@ export function LeagueRankingView({
                 soundEngine.playClick();
                 setSportFilter(sport.id);
               }}
-              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[44px] px-3.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                 sportFilter === sport.id
                   ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                   : 'text-[#8E8985] hover:text-[#F4EFE6]'
@@ -393,14 +393,14 @@ export function LeagueRankingView({
               soundEngine.playClick();
               onToggleDemoData();
             }}
-            className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
               includeDemoData
                 ? 'bg-[#D9A773] border-[#D9A773] text-[#0D0D0F]'
                 : 'bg-[#171619] border-[#2A282D] text-[#D9A773] hover:border-[#D9A773]'
             }`}
           >
             <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-            <span>{includeDemoData ? 'Liga Demo QA Ativa' : 'Simular Liga Demo QA'}</span>
+            <span>{includeDemoData ? 'Liga de Exemplo Ativa' : 'Simular Liga de Exemplo'}</span>
           </button>
         )}
       </div>
@@ -678,7 +678,7 @@ export function LeagueRankingView({
                   type="button"
                   onClick={() => setSelectedAthlete(null)}
                   aria-label="Fechar histórico do atleta"
-                  className="min-w-[42px] min-h-[42px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4 shrink-0" />
                 </button>
@@ -721,7 +721,7 @@ export function LeagueRankingView({
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               <span className="text-[#D9A773] font-semibold">{sp.name}</span>
-                              <span className="text-[#5A5552]">·</span>
+                              <span className="text-[#8E8985]/70">·</span>
                               <span className="text-[#8E8985]">{getFormatLabel(part.format)}</span>
                             </div>
                             <p className="font-editorial text-sm font-bold text-[#F4EFE6] mt-1 break-words">

@@ -943,7 +943,7 @@ export function ChampionshipAdminPage() {
                           value={deleteConfirmName}
                           onChange={(e) => setDeleteConfirmName(e.target.value)}
                           placeholder={`Digite "${championship.name}" para liberar`}
-                          className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#E11D48] focus:outline-none"
+                          className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#E11D48] focus:outline-none"
                         />
                         <button
                           type="button"
@@ -1015,10 +1015,10 @@ export function ChampionshipAdminPage() {
                     <FlaskConical className="w-4 h-4 text-[#D9A773] shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D9A773]">
-                        Simulador QA Multi-Modalidades (Sincronizado com /live)
+                        Modo Demonstração Multi-Modalidades (Sincronizado com o Telão)
                       </p>
                       <p className="text-xs text-[#8E8985]">
-                        Alterne entre os 3 esportes ativos para validar o Mesário e o Telão em tempo
+                        Alterne entre as 3 modalidades ativas para testar o Mesário e o Telão em tempo
                         real.
                       </p>
                     </div>
@@ -1029,7 +1029,7 @@ export function ChampionshipAdminPage() {
                         key={s.id}
                         type="button"
                         onClick={() => handleSwitchDemoSport(s.id)}
-                        className={`min-h-[38px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
+                        className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
                           championship.sportId === s.id
                             ? 'bg-[#FF4D2A] border-[#FF4D2A] text-[#0D0D0F]'
                             : 'bg-[#0D0D0F] border-[#2A282D] text-[#F4EFE6] hover:border-[#D9A773]'
@@ -1041,10 +1041,10 @@ export function ChampionshipAdminPage() {
                     <Link
                       to="/admin?view=ranking&demo=1"
                       onClick={() => soundEngine.playClick()}
-                      className="min-h-[38px] px-3 rounded-xl text-xs font-bold border border-[#D9A773]/60 bg-[#0D0D0F] text-[#D9A773] hover:border-[#FF4D2A] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      className="min-h-[44px] px-3 rounded-xl text-xs font-bold border border-[#D9A773]/60 bg-[#0D0D0F] text-[#D9A773] hover:border-[#FF4D2A] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <Crown className="w-3.5 h-3.5 shrink-0" />
-                      <span>Ver Ranking da Liga QA</span>
+                      <span>Ver Ranking da Liga</span>
                     </Link>
                   </div>
                 </div>

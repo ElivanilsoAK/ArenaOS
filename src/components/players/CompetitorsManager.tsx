@@ -215,7 +215,7 @@ export function CompetitorsManager({
                 {sortedPlayers.length}{' '}
                 {sortedPlayers.length === 1 ? 'atleta inscrito' : 'atletas inscritos'}
               </span>
-              <span aria-hidden="true" className="text-[#5A5552]">
+              <span aria-hidden="true" className="text-[#8E8985]/70">
                 ·
               </span>
               <span className="score-tabular text-[#D9A773] break-words">
@@ -230,14 +230,14 @@ export function CompetitorsManager({
             </div>
 
             {/* Sub-tab Switcher: Atletas vs Galeria de Conquistas */}
-            <div className="pt-1 flex items-center gap-1.5">
+            <div className="pt-1 flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playClick();
                   setSubView('roster');
                 }}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   subView === 'roster'
                     ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                     : 'bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6]'
@@ -252,7 +252,7 @@ export function CompetitorsManager({
                   soundEngine.playClick();
                   setSubView('achievements');
                 }}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   subView === 'achievements'
                     ? 'bg-[#D9A773] text-[#0D0D0F]'
                     : 'bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6]'
@@ -302,7 +302,7 @@ export function CompetitorsManager({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por nome, apelido ou clube..."
-                className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] transition-colors"
               />
             </div>
 
@@ -314,9 +314,9 @@ export function CompetitorsManager({
                     soundEngine.playClick();
                     setViewMode('cards');
                   }}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                  className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                     viewMode === 'cards'
-                      ? 'bg-[#1F1D22] text-[#F4EFE6]'
+                      ? 'bg-[#2A282D]/80 text-[#F4EFE6]'
                       : 'text-[#8E8985] hover:text-[#F4EFE6]'
                   }`}
                 >
@@ -329,9 +329,9 @@ export function CompetitorsManager({
                     soundEngine.playClick();
                     setViewMode('list');
                   }}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                  className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                     viewMode === 'list'
-                      ? 'bg-[#1F1D22] text-[#F4EFE6]'
+                      ? 'bg-[#2A282D]/80 text-[#F4EFE6]'
                       : 'text-[#8E8985] hover:text-[#F4EFE6]'
                   }`}
                 >
@@ -357,7 +357,7 @@ export function CompetitorsManager({
             <button
               type="button"
               onClick={handleTriggerQaLegendary}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>Testar Desbloqueio de Conquista (Lendário)</span>
@@ -369,7 +369,7 @@ export function CompetitorsManager({
                 resetDemoQaPlayers();
                 pushToast('Lista restaurada', '16 atletas originais recarregados.', 'accent');
               }}
-              className="min-h-[40px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Restaurar Lista</span>
@@ -491,7 +491,7 @@ export function CompetitorsManager({
               <motion.div
                 key={player.id}
                 layout
-                className="px-4 py-3 flex items-center gap-3 hover:bg-[#1F1D22]/60 transition-colors min-w-0"
+                className="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2.5 hover:bg-[#2A282D]/40 transition-colors min-w-0"
               >
                 <span className="score-tabular text-xs font-bold text-[#D9A773] w-8 shrink-0">
                   #{String(player.seed).padStart(2, '0')}
@@ -503,7 +503,7 @@ export function CompetitorsManager({
                     soundEngine.playClick();
                     setDetailPlayerId(player.id);
                   }}
-                  className="flex items-center gap-3 flex-1 min-w-0 text-left"
+                  className="flex items-center gap-3 flex-1 min-w-[160px] text-left"
                 >
                   <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#2A282D] bg-[#0D0D0F] shrink-0 flex items-center justify-center">
                     {player.photoDataUrl ? (
@@ -539,7 +539,7 @@ export function CompetitorsManager({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="w-full sm:w-auto flex items-center justify-end gap-1.5 sm:gap-1 shrink-0 pl-11 sm:pl-0">
                   {!searchTerm.trim() && (
                     <>
                       <button

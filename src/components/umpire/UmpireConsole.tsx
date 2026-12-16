@@ -250,6 +250,76 @@ export function UmpireConsole({
     };
   }, []);
 
+  const playerA = activeMatch?.playerAId ? playerMap.get(activeMatch.playerAId) || null : null;
+  const playerB = activeMatch?.playerBId ? playerMap.get(activeMatch.playerBId) || null : null;
+  const isFinished = activeMatch?.status === 'finished';
+
+  const predictedAchievements = useMemo(() => {
+    if (!activeMatch || !analysis?.matchReadyToFinish || !analysis.leadingWinnerSide) return [];
+    const winPlayer = analysis.leadingWinnerSide === 'A' ? playerA : playerB;
+    if (!winPlayer) return [];
+    const isFinal =
+      activeMatch.stage === 'knockout' &&
+      !activeMatch.nextMatchId &&
+      activeMatch.roundLabel === 'Final';
+    const ids = evaluateMatchAchievements({
+      match: activeMatch,
+      winnerSide: analysis.leadingWinnerSide,
+      winnerPlayer: winPlayer,
+      rules: championship.rulesConfig,
+      isTournamentFinal: isFinal,
+      sportId: championship.sportId,
+    });
+    return ids
+      .map((id) => getAchievementById(id))
+      .filter((def): def is AchievementDefinition => Boolean(def));
+  }, [activeMatch, analysis, championship.rulesConfig, championship.sportId, playerA, playerB]);
+
+  const criticalBanner = useMemo(() => {
+    if (!activeMatch || !analysis) return null;
+    if (isFinished) {
+      return {
+        tone: 'bronze' as const,
+        label: 'PARTIDA FINALIZADA · SÚMULA OFICIAL',
+        detail:
+          activeMatch.winnerId === activeMatch.playerAId
+            ? `Vencedor: ${playerA?.name || 'Atleta A'}`
+            : `Vencedor: ${playerB?.name || 'Atleta B'}`,
+      };
+    }
+    if (analysis.matchReadyToFinish) {
+      return {
+        tone: 'bronze' as const,
+        label: 'VITÓRIA ALCANÇADA · AGUARDANDO CONFIRMAÇÃO',
+        detail: 'Revise o placar e confirme para avançar na chave.',
+      };
+    }
+    if (analysis.matchPointFor) {
+      const p = analysis.matchPointFor === 'A' ? playerA : playerB;
+      return {
+        tone: 'crimson' as const,
+        label: 'MATCH POINT',
+        detail: p?.name || `Atleta ${analysis.matchPointFor}`,
+      };
+    }
+    if (analysis.setPointFor) {
+      const p = analysis.setPointFor === 'A' ? playerA : playerB;
+      return {
+        tone: 'vermilion' as const,
+        label: `${ui.periodLabel} POINT · ${ui.periodLabel} ${analysis.currentSetNumber}`,
+        detail: p?.name || `Atleta ${analysis.setPointFor}`,
+      };
+    }
+    if (analysis.isDeuce) {
+      return {
+        tone: 'bronze' as const,
+        label: 'VAI A 2 · DEUCE (SAQUE ALTERNADO A CADA 1)',
+        detail: `${ui.periodLabel} ${analysis.currentSetNumber} · Diferença de 2 pontos obrigatória`,
+      };
+    }
+    return null;
+  }, [activeMatch, analysis, isFinished, playerA, playerB, ui.periodLabel]);
+
   if (!activeMatch || !analysis) {
     return (
       <div className="rounded-3xl bg-[#171619] border border-dashed border-[#2A282D] p-10 text-center space-y-4 max-w-2xl mx-auto">
@@ -278,9 +348,6 @@ export function UmpireConsole({
     );
   }
 
-  const playerA = activeMatch.playerAId ? playerMap.get(activeMatch.playerAId) || null : null;
-  const playerB = activeMatch.playerBId ? playerMap.get(activeMatch.playerBId) || null : null;
-  const isFinished = activeMatch.status === 'finished';
   const isFeatured = featuredMatchId === activeMatch.id;
   const canSwapInitialServer =
     !isFinished &&
@@ -586,71 +653,6 @@ export function UmpireConsole({
     toggleMute,
   };
 
-  const predictedAchievements = useMemo(() => {
-    if (!analysis.matchReadyToFinish || !analysis.leadingWinnerSide) return [];
-    const winPlayer = analysis.leadingWinnerSide === 'A' ? playerA : playerB;
-    if (!winPlayer) return [];
-    const isFinal =
-      activeMatch.stage === 'knockout' &&
-      !activeMatch.nextMatchId &&
-      activeMatch.roundLabel === 'Final';
-    const ids = evaluateMatchAchievements({
-      match: activeMatch,
-      winnerSide: analysis.leadingWinnerSide,
-      winnerPlayer: winPlayer,
-      rules: championship.rulesConfig,
-      isTournamentFinal: isFinal,
-      sportId: championship.sportId,
-    });
-    return ids
-      .map((id) => getAchievementById(id))
-      .filter((def): def is AchievementDefinition => Boolean(def));
-  }, [activeMatch, analysis, championship.rulesConfig, championship.sportId, playerA, playerB]);
-
-  const criticalBanner = useMemo(() => {
-    if (isFinished) {
-      return {
-        tone: 'bronze' as const,
-        label: 'PARTIDA FINALIZADA · SÚMULA OFICIAL',
-        detail:
-          activeMatch.winnerId === activeMatch.playerAId
-            ? `Vencedor: ${playerA?.name || 'Atleta A'}`
-            : `Vencedor: ${playerB?.name || 'Atleta B'}`,
-      };
-    }
-    if (analysis.matchReadyToFinish) {
-      return {
-        tone: 'bronze' as const,
-        label: 'VITÓRIA ALCANÇADA · AGUARDANDO CONFIRMAÇÃO',
-        detail: 'Revise o placar e confirme para avançar na chave.',
-      };
-    }
-    if (analysis.matchPointFor) {
-      const p = analysis.matchPointFor === 'A' ? playerA : playerB;
-      return {
-        tone: 'crimson' as const,
-        label: 'MATCH POINT',
-        detail: p?.name || `Atleta ${analysis.matchPointFor}`,
-      };
-    }
-    if (analysis.setPointFor) {
-      const p = analysis.setPointFor === 'A' ? playerA : playerB;
-      return {
-        tone: 'vermilion' as const,
-        label: `${ui.periodLabel} POINT · ${ui.periodLabel} ${analysis.currentSetNumber}`,
-        detail: p?.name || `Atleta ${analysis.setPointFor}`,
-      };
-    }
-    if (analysis.isDeuce) {
-      return {
-        tone: 'bronze' as const,
-        label: 'VAI A 2 · DEUCE (SAQUE ALTERNADO A CADA 1)',
-        detail: `${ui.periodLabel} ${analysis.currentSetNumber} · Diferença de 2 pontos obrigatória`,
-      };
-    }
-    return null;
-  }, [activeMatch.winnerId, activeMatch.playerAId, analysis, isFinished, playerA, playerB, ui.periodLabel]);
-
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Top Bar: Match Selector + Table + Featured + Wake Lock */}
@@ -939,7 +941,7 @@ export function UmpireConsole({
                 disabled={isFinished || panel.score <= 0}
                 onClick={() => handleDecrementPoint(panel.side)}
                 style={{ touchAction: 'manipulation' }}
-                className="w-full min-h-[40px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#5A5552] disabled:opacity-30 inline-flex items-center justify-center gap-1 transition-colors select-none"
+                className="w-full min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#8E8985]/60 disabled:opacity-30 inline-flex items-center justify-center gap-1 transition-colors select-none"
               >
                 <Minus className="w-3.5 h-3.5 shrink-0" />
                 <span>Corrigir -1</span>
@@ -1035,7 +1037,7 @@ export function UmpireConsole({
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           <span className="text-[11px] font-semibold text-[#8E8985] shrink-0">Parciais:</span>
           {activeMatch.setsHistory.length === 0 ? (
-            <span className="text-[11px] text-[#5A5552]">
+            <span className="text-[11px] text-[#8E8985]/70">
               {ui.periodLabel} 1 em andamento
             </span>
           ) : (
@@ -1051,7 +1053,7 @@ export function UmpireConsole({
                 <span className={s.winner === 'A' ? 'text-[#FF4D2A]' : 'text-[#F4EFE6]'}>
                   {s.scoreA}
                 </span>
-                <span className="text-[#5A5552] mx-1">–</span>
+                <span className="text-[#8E8985]/70 mx-1">–</span>
                 <span className={s.winner === 'B' ? 'text-[#D9A773]' : 'text-[#F4EFE6]'}>
                   {s.scoreB}
                 </span>

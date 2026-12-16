@@ -190,18 +190,18 @@ export function LiveSpectatorPage() {
         }
         setPlayers(items);
       },
-      () => {}
+      () => setConnectionStatus('reconnecting')
     );
     const unsubMatches = subscribeToMatches(
       championshipId,
       (items) => setMatches(items),
-      () => {}
+      () => setConnectionStatus('reconnecting')
     );
     return () => {
       unsubPlayers();
       unsubMatches();
     };
-  }, [championshipId]);
+  }, [championshipId, setConnectionStatus]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -464,23 +464,36 @@ export function LiveSpectatorPage() {
   // Demo QA helper: Simulate a live point right from the /live/demo-qa-stress QA bar
   const handleSimulateLivePoint = async () => {
     if (!isDemo || !stageMatch || !championship) return;
-    const side = Math.random() > 0.45 ? 'A' : 'B';
-    const mutation = applyPointScored(stageMatch, side, championship.rulesConfig, championship.sportId);
-    const next = mutation.nextMatch;
-    await updateMatchState(championship.id, stageMatch.id, {
-      status: next.status,
-      setsHistory: next.setsHistory,
-      currentSetScoreA: next.currentSetScoreA,
-      currentSetScoreB: next.currentSetScoreB,
-      setsWonA: next.setsWonA,
-      setsWonB: next.setsWonB,
-      currentServer: next.currentServer,
-      sideSwapPending: next.sideSwapPending,
-      momentumStreak: next.momentumStreak,
-      savedMatchPointsA: next.savedMatchPointsA,
-      savedMatchPointsB: next.savedMatchPointsB,
-      eventLog: next.eventLog,
-    });
+    try {
+      const side = Math.random() > 0.45 ? 'A' : 'B';
+      const mutation = applyPointScored(
+        stageMatch,
+        side,
+        championship.rulesConfig,
+        championship.sportId
+      );
+      const next = mutation.nextMatch;
+      await updateMatchState(championship.id, stageMatch.id, {
+        status: next.status,
+        setsHistory: next.setsHistory,
+        currentSetScoreA: next.currentSetScoreA,
+        currentSetScoreB: next.currentSetScoreB,
+        setsWonA: next.setsWonA,
+        setsWonB: next.setsWonB,
+        currentServer: next.currentServer,
+        sideSwapPending: next.sideSwapPending,
+        momentumStreak: next.momentumStreak,
+        savedMatchPointsA: next.savedMatchPointsA,
+        savedMatchPointsB: next.savedMatchPointsB,
+        eventLog: next.eventLog,
+      });
+    } catch (err) {
+      pushToast(
+        'Não foi possível atualizar o placar',
+        toFriendlyErrorMessage(err, 'Tente novamente em instantes.'),
+        'critical'
+      );
+    }
   };
 
   const navTabs: { id: LiveTab; label: string; Icon: typeof Tv }[] = [
@@ -503,8 +516,8 @@ export function LiveSpectatorPage() {
 
       {/* Broadcast Header */}
       <header className="sticky top-0 z-[30] bg-[#0D0D0F]/94 backdrop-blur-md border-b border-[#2A282D]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0 shrink-0 sm:shrink sm:flex-1">
             <Link to="/" className="shrink-0">
               <ArenaWordmark />
             </Link>
@@ -516,10 +529,11 @@ export function LiveSpectatorPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* TV Auto-Cycle Toggle */}
             <button
               type="button"
+              aria-label="Alternância Automática (Modo TV)"
               title="Alternância Automática (Modo TV)"
               onClick={() => {
                 soundEngine.playClick();
@@ -535,7 +549,7 @@ export function LiveSpectatorPage() {
                   'bronze'
                 );
               }}
-              className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[38px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 autoCycle
                   ? 'bg-[#FF4D2A] text-[#0D0D0F] border-[#FF4D2A]'
                   : 'bg-[#171619] text-[#F4EFE6] border-[#2A282D] hover:border-[#D9A773]'
@@ -607,13 +621,13 @@ export function LiveSpectatorPage() {
                     <span className="w-2 h-2 rounded-full bg-[#E11D48] animate-pulse shrink-0" />
                     <span>AO VIVO • TEMPO REAL</span>
                   </span>
-                  <span aria-hidden="true" className="text-[#5A5552]">
+                  <span aria-hidden="true" className="text-[#8E8985]/70">
                     ·
                   </span>
                   <span className="score-tabular text-[#D9A773] font-medium">
                     {activeSport.name}
                   </span>
-                  <span aria-hidden="true" className="text-[#5A5552]">
+                  <span aria-hidden="true" className="text-[#8E8985]/70">
                     ·
                   </span>
                   <span className="score-tabular text-[#8E8985]">
@@ -621,7 +635,7 @@ export function LiveSpectatorPage() {
                   </span>
                   {followedIds.length > 0 && (
                     <>
-                      <span aria-hidden="true" className="text-[#5A5552]">
+                      <span aria-hidden="true" className="text-[#8E8985]/70">
                         ·
                       </span>
                       <span className="score-tabular text-[#FF4D2A] font-semibold inline-flex items-center gap-1">
@@ -655,7 +669,7 @@ export function LiveSpectatorPage() {
                       setActiveTab(id);
                       setCycleProgress(0);
                     }}
-                    className={`min-h-[40px] px-4 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                    className={`min-h-[44px] px-4 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                       activeTab === id
                         ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                         : 'text-[#8E8985] hover:text-[#F4EFE6]'
@@ -819,7 +833,7 @@ export function LiveSpectatorPage() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar atleta ou clube..."
-                        className="w-full min-h-[42px] pl-9 pr-3 rounded-xl bg-[#171619] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#5A5552] focus:outline-none focus:border-[#FF4D2A]"
+                        className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-[#171619] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:outline-none focus:border-[#FF4D2A]"
                       />
                     </div>
                   </div>
@@ -883,7 +897,7 @@ export function LiveSpectatorPage() {
               <div className="rounded-2xl bg-[#171619] border border-[#2A282D] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D9A773]">
-                    Barra de Preview QA · Modo Estresse Demo
+                    Modo Demonstração · Controles de Prévia
                   </p>
                   <p className="text-xs text-[#8E8985]">
                     Teste animações do telão instantaneamente ou abra{' '}
@@ -891,9 +905,9 @@ export function LiveSpectatorPage() {
                       to={`/admin/${QA_DEMO_SLUG}`}
                       className="text-[#FF4D2A] underline font-semibold"
                     >
-                      /admin/{QA_DEMO_SLUG}
+                      o painel de gestão
                     </Link>{' '}
-                    em outra aba para sincronizar ao vivo.
+                    em outra aba para acompanhar ao vivo.
                   </p>
                 </div>
 
@@ -904,7 +918,7 @@ export function LiveSpectatorPage() {
                       soundEngine.playMatchPointPulse();
                       setVsClashOpen(true);
                     }}
-                    className="min-h-[38px] px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#FF4D2A] text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[44px] px-3 rounded-xl bg-[#0D0D0F] border border-[#2A282D] hover:border-[#FF4D2A] text-xs font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
                     <span>Simular VS Clash</span>
@@ -913,7 +927,7 @@ export function LiveSpectatorPage() {
                   <button
                     type="button"
                     onClick={handleSimulateLivePoint}
-                    className="min-h-[38px] px-3 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap hover:brightness-110 transition"
+                    className="min-h-[44px] px-3 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap hover:brightness-110 transition"
                   >
                     <Zap className="w-3.5 h-3.5 shrink-0" />
                     <span>Simular Ponto Ao Vivo</span>
@@ -925,14 +939,14 @@ export function LiveSpectatorPage() {
                       soundEngine.playClick();
                       setPreviewPodium((v) => !v);
                     }}
-                    className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                       previewPodium
                         ? 'bg-[#D9A773] border-[#D9A773] text-[#0D0D0F]'
                         : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#D9A773] text-[#D9A773]'
                     }`}
                   >
                     <Trophy className="w-3.5 h-3.5 shrink-0" />
-                    <span>{previewPodium ? 'Ocultar Pódio' : 'Preview Pódio Final'}</span>
+                    <span>{previewPodium ? 'Ocultar Pódio' : 'Prévia do Pódio Final'}</span>
                   </button>
                 </div>
               </div>

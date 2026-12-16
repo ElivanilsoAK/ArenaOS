@@ -80,7 +80,7 @@ export function AchievementUnlockOverlay({
                 <span className={`${theme.textClass} whitespace-nowrap shrink-0`}>
                   Conquista {theme.label}
                 </span>
-                <span aria-hidden="true" className="text-[#5A5552]">
+                <span aria-hidden="true" className="text-[#8E8985]/70">
                   ·
                 </span>
                 <span className="text-[#8E8985] truncate">{event.playerName}</span>
@@ -95,7 +95,7 @@ export function AchievementUnlockOverlay({
               type="button"
               onClick={onDismiss}
               aria-label="Fechar alerta de conquista"
-              className="min-w-[40px] min-h-[40px] rounded-xl text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-xl text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
             >
               <X className="w-4 h-4 shrink-0" />
             </button>

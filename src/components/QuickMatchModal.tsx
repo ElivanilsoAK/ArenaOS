@@ -205,7 +205,7 @@ export function QuickMatchModal({
                   <p className="text-xs font-bold uppercase tracking-wider text-[#8E8985]">
                     1. Modalidade
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="flex flex-wrap sm:grid sm:grid-cols-3 gap-2">
                     {activeSports.map((sport) => {
                       const active = sport.id === sportId;
                       return (
@@ -213,7 +213,7 @@ export function QuickMatchModal({
                           key={sport.id}
                           type="button"
                           onClick={() => handleSelectSport(sport.id)}
-                          className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold transition-all text-center truncate ${
+                          className={`flex-1 sm:flex-none min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold transition-all text-center whitespace-nowrap ${
                             active
                               ? 'bg-[#FF4D2A] border-[#FF4D2A] text-[#0D0D0F]'
                               : 'bg-[#0D0D0F] border-[#2A282D] text-[#F4EFE6] hover:border-[#D9A773]'
@@ -241,8 +241,8 @@ export function QuickMatchModal({
                           onClick={() => handleSelectPreset(preset.id)}
                           className={`text-left px-3.5 py-2.5 rounded-xl border transition-colors min-w-0 ${
                             active
-                              ? 'bg-[#1F1D22] border-[#D9A773]'
-                              : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#5A5552]'
+                              ? 'bg-[#2A282D]/60 border-[#D9A773]'
+                              : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#8E8985]/60'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -278,7 +278,7 @@ export function QuickMatchModal({
                             soundEngine.playClick();
                             setCropperTarget('A');
                           }}
-                          className="min-h-[34px] px-2.5 rounded-lg bg-[#171619] border border-[#2A282D] hover:border-[#FF4D2A] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                          className="min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] hover:border-[#FF4D2A] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
                           <span>{photoA ? 'Trocar Foto' : 'Adicionar Foto'}</span>
@@ -310,7 +310,7 @@ export function QuickMatchModal({
                             value={nameA}
                             onChange={(e) => setNameA(e.target.value)}
                             placeholder="Nome do Jogador A *"
-                            className="w-full min-h-[42px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] focus:outline-none"
+                            className="w-full min-h-[44px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] focus:outline-none"
                           />
                           <input
                             type="text"
@@ -318,7 +318,7 @@ export function QuickMatchModal({
                             value={nickA}
                             onChange={(e) => setNickA(e.target.value)}
                             placeholder="Apelido (opcional)"
-                            className="w-full min-h-[38px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] focus:outline-none"
+                            className="w-full min-h-[44px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -336,7 +336,7 @@ export function QuickMatchModal({
                             soundEngine.playClick();
                             setCropperTarget('B');
                           }}
-                          className="min-h-[34px] px-2.5 rounded-lg bg-[#171619] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                          className="min-h-[44px] px-3 rounded-lg bg-[#171619] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
                           <span>{photoB ? 'Trocar Foto' : 'Adicionar Foto'}</span>
@@ -368,7 +368,7 @@ export function QuickMatchModal({
                             value={nameB}
                             onChange={(e) => setNameB(e.target.value)}
                             placeholder="Nome do Jogador B *"
-                            className="w-full min-h-[42px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#D9A773] focus:outline-none"
+                            className="w-full min-h-[44px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#D9A773] focus:outline-none"
                           />
                           <input
                             type="text"
@@ -376,7 +376,7 @@ export function QuickMatchModal({
                             value={nickB}
                             onChange={(e) => setNickB(e.target.value)}
                             placeholder="Apelido (opcional)"
-                            className="w-full min-h-[38px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#D9A773] focus:outline-none"
+                            className="w-full min-h-[44px] px-3 rounded-xl bg-[#171619] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#D9A773] focus:outline-none"
                           />
                         </div>
                       </div>

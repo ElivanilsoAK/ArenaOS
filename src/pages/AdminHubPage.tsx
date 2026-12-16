@@ -344,7 +344,7 @@ export function AdminHubPage() {
                   className="w-8 h-8 rounded-lg object-cover shrink-0 border border-[#2A282D]"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg bg-[#1F1D22] flex items-center justify-center text-xs font-bold text-[#D9A773] shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#2A282D] flex items-center justify-center text-xs font-bold text-[#D9A773] shrink-0">
                   {(user.displayName || 'O').charAt(0)}
                 </div>
               )}
@@ -362,7 +362,7 @@ export function AdminHubPage() {
                   onClick={logout}
                   title="Sair da conta"
                   aria-label="Sair da conta"
-                  className="p-1.5 text-[#8E8985] hover:text-[#E11D48] shrink-0 transition-colors"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#8E8985] hover:text-[#E11D48] shrink-0 transition-colors"
                 >
                   <LogOut className="w-4 h-4 shrink-0" />
                 </button>
@@ -490,11 +490,11 @@ export function AdminHubPage() {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#D9A773] flex items-center gap-1.5">
                     <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-                    <span>Laboratório QA · Blindagem Anti-Overflow (Agente 7)</span>
+                    <span>Modo Demonstração · Prévia Interativa</span>
                   </p>
                   <p className="text-xs text-[#8E8985] mt-1">
-                    Valide nomes gigantes (&ldquo;Maximiliano Constantino Albuquerque-Neto&rdquo;),
-                    placar 24–22, 16 atletas e motor de áudio em Desktop e Celular.
+                    Explore um torneio de exemplo completo com 16 atletas, placar em tempo real e
+                    efeitos sonoros no computador ou celular.
                   </p>
                 </div>
                 <button
@@ -503,30 +503,30 @@ export function AdminHubPage() {
                     soundEngine.playClick();
                     setIncludeQaInGrid((v) => !v);
                   }}
-                  className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold border transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border transition whitespace-nowrap shrink-0 ${
                     includeQaInGrid
                       ? 'bg-[#D9A773] text-[#0D0D0F] border-[#D9A773]'
                       : 'bg-[#0D0D0F] text-[#F4EFE6] border-[#2A282D] hover:border-[#D9A773]'
                   }`}
                 >
-                  {includeQaInGrid ? 'Card Estresse Ativo no Hub' : 'Injetar Card Estresse no Hub'}
+                  {includeQaInGrid ? 'Torneio de Exemplo Ativo' : 'Exibir Torneio de Exemplo'}
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <Link
                   to={`/admin/${QA_DEMO_SLUG}`}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  <span>Abrir Painel Estresse /admin</span>
+                  <span>Abrir o painel de gestão</span>
                 </Link>
                 <Link
                   to={`/live/${QA_DEMO_SLUG}`}
-                  className="min-h-[40px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#5A5552] whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#8E8985]/60 whitespace-nowrap"
                 >
                   <Tv className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
-                  <span>Abrir Telão Estresse /live</span>
+                  <span>Abrir o Telão</span>
                 </Link>
                 <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
                   <span className="text-[11px] text-[#8E8985] inline-flex items-center gap-1 mr-1">
@@ -536,28 +536,28 @@ export function AdminHubPage() {
                   <button
                     type="button"
                     onClick={() => soundEngine.playPointPing()}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#F4EFE6] hover:border-[#FF4D2A]"
+                    className="min-h-[44px] px-3 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#F4EFE6] hover:border-[#FF4D2A]"
                   >
                     Ping
                   </button>
                   <button
                     type="button"
                     onClick={() => soundEngine.playServeSwap()}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#F4EFE6] hover:border-[#D9A773]"
+                    className="min-h-[44px] px-3 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#F4EFE6] hover:border-[#D9A773]"
                   >
                     Saque
                   </button>
                   <button
                     type="button"
                     onClick={() => soundEngine.playMatchPointPulse()}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#E11D48] hover:border-[#E11D48]"
+                    className="min-h-[44px] px-3 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#E11D48] hover:border-[#E11D48]"
                   >
                     Match Pt
                   </button>
                   <button
                     type="button"
                     onClick={() => soundEngine.playVictoryChord()}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#D9A773] hover:border-[#D9A773]"
+                    className="min-h-[44px] px-3 rounded-lg bg-[#0D0D0F] border border-[#2A282D] text-[11px] text-[#D9A773] hover:border-[#D9A773]"
                   >
                     Vitória
                   </button>
@@ -666,7 +666,7 @@ export function AdminHubPage() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Buscar por nome ou código do torneio..."
-                    className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                    className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#171619] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] transition-colors"
                   />
                 </div>
 
@@ -686,7 +686,7 @@ export function AdminHubPage() {
                         soundEngine.playClick();
                         setStatusFilter(val);
                       }}
-                      className={`min-h-[36px] px-3.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         statusFilter === val
                           ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                           : 'text-[#8E8985] hover:text-[#F4EFE6]'
@@ -751,7 +751,7 @@ export function AdminHubPage() {
                     return (
                       <article
                         key={champ.id}
-                        className="bg-[#171619] border border-[#2A282D] hover:border-[#5A5552] rounded-2xl p-5 flex flex-col justify-between gap-5 transition-colors min-w-0"
+                        className="bg-[#171619] border border-[#2A282D] hover:border-[#8E8985]/60 rounded-2xl p-5 flex flex-col justify-between gap-5 transition-colors min-w-0"
                       >
                         <div className="space-y-2.5 min-w-0">
                           <div className="flex items-center justify-between gap-3 text-xs min-w-0">
@@ -795,7 +795,7 @@ export function AdminHubPage() {
                           <Link
                             to={`/admin/${champ.slug}`}
                             onClick={() => soundEngine.playClick()}
-                            className="min-h-[42px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
+                            className="min-h-[44px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
                           >
                             <span>Gerenciar</span>
                             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -804,7 +804,7 @@ export function AdminHubPage() {
                           <Link
                             to={`/live/${champ.slug}`}
                             onClick={() => soundEngine.playClick()}
-                            className="min-h-[42px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#5A5552] transition whitespace-nowrap"
+                            className="min-h-[44px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#8E8985]/60 transition whitespace-nowrap"
                           >
                             <Tv className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
                             <span>Telão</span>
@@ -816,7 +816,7 @@ export function AdminHubPage() {
                               soundEngine.playClick();
                               setShareTarget({ name: champ.name, slug: champ.slug });
                             }}
-                            className="min-h-[42px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#D9A773] transition whitespace-nowrap"
+                            className="min-h-[44px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#D9A773] transition whitespace-nowrap"
                           >
                             <QrCode className="w-3.5 h-3.5 text-[#D9A773] shrink-0" />
                             <span>QR</span>
@@ -829,7 +829,7 @@ export function AdminHubPage() {
                               setCloneTarget(champ);
                             }}
                             title="Criar Nova Edição / Clonar"
-                            className="min-h-[42px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#FF4D2A] transition whitespace-nowrap"
+                            className="min-h-[44px] px-3 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#FF4D2A] transition whitespace-nowrap"
                           >
                             <CopyPlus className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
                             <span>Clonar</span>
@@ -843,7 +843,7 @@ export function AdminHubPage() {
                               setDeleteConfirmInput('');
                             }}
                             aria-label="Excluir campeonato"
-                            className="ml-auto min-w-[42px] min-h-[42px] rounded-xl text-[#8E8985] hover:text-[#E11D48] hover:bg-[#0D0D0F] flex items-center justify-center transition-colors shrink-0"
+                            className="ml-auto min-w-[44px] min-h-[44px] rounded-xl text-[#8E8985] hover:text-[#E11D48] hover:bg-[#0D0D0F] flex items-center justify-center transition-colors shrink-0"
                           >
                             <Trash2 className="w-4 h-4 shrink-0" />
                           </button>
@@ -985,7 +985,7 @@ export function AdminHubPage() {
                 disabled={deleting}
                 onClick={() => setDeleteModalTarget(null)}
                 aria-label="Fechar"
-                className="min-w-[38px] min-h-[38px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4 shrink-0" />
               </button>
@@ -1017,7 +1017,7 @@ export function AdminHubPage() {
                       value={deleteConfirmInput}
                       onChange={(e) => setDeleteConfirmInput(e.target.value)}
                       placeholder={deleteModalTarget.name}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#E11D48] focus:outline-none"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-xs text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#E11D48] focus:outline-none"
                     />
                   </div>
                 </>

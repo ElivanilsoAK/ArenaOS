@@ -90,13 +90,13 @@ export function ShareLinksModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar modal"
-                className="min-w-[40px] min-h-[40px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
+                className="min-w-[44px] min-h-[44px] rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
               >
                 <X className="w-4 h-4 shrink-0" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-6">
+            <div className="p-6 overflow-y-auto space-y-6 pb-safe">
               {/* Segmented control */}
               <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0D0D0F] border border-[#2A282D]">
                 <button
@@ -167,7 +167,7 @@ export function ShareLinksModal({
                     <button
                       type="button"
                       onClick={() => handleCopy(currentUrl, activeTab)}
-                      className="text-xs font-semibold text-[#FF4D2A] hover:text-[#F4EFE6] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                      className="min-h-[44px] px-2 text-xs font-semibold text-[#FF4D2A] hover:text-[#F4EFE6] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                     >
                       {copiedKey === activeTab ? (
                         <>
@@ -196,7 +196,7 @@ export function ShareLinksModal({
                 </a>
                 <a
                   href={`/admin/${slug}`}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#5A5552] transition whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#8E8985]/60 transition whitespace-nowrap"
                 >
                   <ExternalLink className="w-4 h-4 shrink-0 text-[#D9A773]" />
                   <span>Abrir Painel</span>

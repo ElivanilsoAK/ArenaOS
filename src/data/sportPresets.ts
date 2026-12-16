@@ -5,12 +5,16 @@ import type {
   SportPreset,
 } from '../types/arena';
 import type { MonogramStyle, Player } from '../types/player';
+import heroTableImg from '../assets/images/hero_table_tennis_arena_1797425598717.jpg';
+import athlete01Img from '../assets/images/athlete_editorial_01_1797425596540.jpg';
+import athlete02Img from '../assets/images/athlete_editorial_02_1797425598754.jpg';
+import broadcastStageImg from '../assets/images/arena_broadcast_stage_1797425600448.jpg';
 
 export const ARENA_ASSETS = {
-  heroTable: '/src/assets/images/hero_table_tennis_arena_1797425598717.jpg',
-  athlete01: '/src/assets/images/athlete_editorial_01_1797425596540.jpg',
-  athlete02: '/src/assets/images/athlete_editorial_02_1797425598754.jpg',
-  broadcastStage: '/src/assets/images/arena_broadcast_stage_1797425600448.jpg',
+  heroTable: heroTableImg,
+  athlete01: athlete01Img,
+  athlete02: athlete02Img,
+  broadcastStage: broadcastStageImg,
 } as const;
 
 export const SPORT_PRESETS: SportPreset[] = [

@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { generateChampionshipMatches } from '../../lib/bracketGenerator';
-import { FORMAT_OPTIONS } from '../../data/sportPresets';
+import { FORMAT_OPTIONS, getSportPreset } from '../../data/sportPresets';
 import { soundEngine } from '../../lib/soundEngine';
 import type { Championship } from '../../types/arena';
 import type { Match } from '../../types/match';
@@ -171,6 +171,7 @@ export function AnimatedDrawModal({
     }
   };
 
+  const sport = useMemo(() => getSportPreset(championship.sportId), [championship.sportId]);
   const formatLabel =
     FORMAT_OPTIONS.find((f) => f.id === championship.format)?.label || 'Mata-Mata';
 
@@ -206,7 +207,7 @@ export function AnimatedDrawModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar modal de sorteio"
-                className="min-w-[40px] min-h-[40px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 transition-colors"
               >
                 <X className="w-4 h-4 shrink-0" />
               </button>
@@ -300,7 +301,10 @@ export function AnimatedDrawModal({
                       </span>
                     </span>
                     <span className="score-tabular text-[#D9A773] font-semibold">
-                      {previewMatches.length} partidas · {championship.tablesCount} mesas
+                      {previewMatches.length} partidas · {championship.tablesCount}{' '}
+                      {championship.tablesCount === 1
+                        ? sport.ui.venueUnitLabel.toLowerCase()
+                        : sport.ui.venueUnitPlural.toLowerCase()}
                     </span>
                   </div>
 
@@ -330,7 +334,7 @@ export function AnimatedDrawModal({
                             <span className="score-tabular font-semibold text-[#D9A773] shrink-0">
                               {match.isBye
                                 ? 'AVANÇO DIRETO'
-                                : `Mesa ${String(match.tableNumber).padStart(2, '0')}`}
+                                : `${sport.ui.venueUnitLabel} ${String(match.tableNumber).padStart(2, '0')}`}
                             </span>
                           </div>
 
@@ -346,12 +350,12 @@ export function AnimatedDrawModal({
                                   type="button"
                                   disabled={!player || isShuffling}
                                   onClick={() => handlePlayerSlotClick(player?.id ?? null)}
-                                  className={`w-full min-h-[42px] px-3 rounded-xl border text-left flex items-center justify-between gap-2 transition-all min-w-0 ${
+                                  className={`w-full min-h-[44px] px-3 rounded-xl border text-left flex items-center justify-between gap-2 transition-all min-w-0 ${
                                     isSelected
                                       ? 'bg-[#FF4D2A]/15 border-[#FF4D2A] text-[#F4EFE6]'
                                       : player
                                         ? 'bg-[#171619] border-[#2A282D] hover:border-[#D9A773] text-[#F4EFE6]'
-                                        : 'bg-[#171619]/40 border-[#2A282D]/60 text-[#5A5552] cursor-default'
+                                        : 'bg-[#171619]/40 border-[#2A282D]/60 text-[#8E8985]/70 cursor-default'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -389,7 +393,7 @@ export function AnimatedDrawModal({
             </div>
 
             {/* Footer */}
-            <div className="px-5 sm:px-6 py-4 border-t border-[#2A282D] bg-[#0D0D0F]/70 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <div className="px-5 sm:px-6 py-4 border-t border-[#2A282D] bg-[#0D0D0F]/70 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 shrink-0 pb-safe">
               <button
                 type="button"
                 onClick={onClose}

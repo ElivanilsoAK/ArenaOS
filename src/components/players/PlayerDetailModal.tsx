@@ -161,7 +161,7 @@ export function PlayerDetailModal({
                           </div>
                         </div>
 
-                        <p className="score-tabular text-[10px] text-[#5A5552]">
+                        <p className="score-tabular text-[10px] text-[#8E8985]/70">
                           ARENA OS · FICHA OFICIAL
                         </p>
                       </motion.div>
@@ -236,7 +236,7 @@ export function PlayerDetailModal({
                               <button
                                 type="button"
                                 onClick={() => onGrantAchievement(player, ach)}
-                                className="w-full min-h-[34px] px-2.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#8E8985] hover:text-[#D9A773] inline-flex items-center justify-center gap-1.5 transition-colors"
+                                className="w-full min-h-[44px] px-3 rounded-lg bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-[11px] font-semibold text-[#8E8985] hover:text-[#D9A773] inline-flex items-center justify-center gap-1.5 transition-colors"
                               >
                                 <Sparkles className="w-3 h-3 shrink-0" />
                                 <span>Conceder Selo Manualmente</span>
@@ -254,7 +254,7 @@ export function PlayerDetailModal({
                       <History className="w-3.5 h-3.5 text-[#FF4D2A] shrink-0" />
                       <span>Histórico de Partidas</span>
                     </p>
-                    <p className="text-xs text-[#5A5552]">
+                    <p className="text-xs text-[#8E8985]/70">
                       As partidas disputadas por {player.name} neste campeonato aparecerão aqui
                       automaticamente assim que as chaves forem geradas.
                     </p>

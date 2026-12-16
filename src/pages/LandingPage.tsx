@@ -33,6 +33,8 @@ import {
   GoogleMonochromeMark,
   SoundToggleButton,
 } from '../components/ArenaPrimitives';
+import { InstallPwaBanner } from '../components/InstallPwaBanner';
+import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import { soundEngine } from '../lib/soundEngine';
 
 export function LandingPage() {
@@ -94,6 +96,13 @@ export function LandingPage() {
           `Nenhum torneio público encontrado com o código "${clean}". Confira o código com o organizador ou abra o Torneio de Exemplo.`
         );
       }
+    } catch (err) {
+      setSlugFeedback(
+        toFriendlyErrorMessage(
+          err,
+          'Não foi possível verificar o código agora. Verifique sua conexão e tente novamente.'
+        )
+      );
     } finally {
       setCheckingSlug(false);
     }
@@ -115,14 +124,14 @@ export function LandingPage() {
     <div className="min-h-screen bg-[#0D0D0F] text-[#F4EFE6] arena-grain relative overflow-x-hidden">
       {/* Top Bar Contract: 3 clean zones separated by gap-8 */}
       <header className="sticky top-0 z-[30] bg-[#0D0D0F]/90 backdrop-blur-md border-b border-[#2A282D]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-6 lg:gap-8">
           <Link to="/" className="shrink-0">
             <ArenaWordmark />
           </Link>
 
           <nav
             aria-label="Navegação principal"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#8E8985]"
+            className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#8E8985]"
           >
             <a
               href="#assistir"
@@ -155,7 +164,7 @@ export function LandingPage() {
               type="button"
               onClick={handlePrimaryAuth}
               disabled={!authReady || authLoading}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:brightness-110 transition disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="min-h-[42px] px-3 sm:px-4 py-2 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:brightness-110 transition disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               {user ? (
                 <>
@@ -165,7 +174,14 @@ export function LandingPage() {
               ) : (
                 <>
                   <GoogleMonochromeMark />
-                  <span>{authLoading ? 'Conectando...' : 'Entrar com Google'}</span>
+                  {authLoading ? (
+                    <span>Conectando...</span>
+                  ) : (
+                    <>
+                      <span className="min-[380px]:hidden">Entrar</span>
+                      <span className="hidden min-[380px]:inline">Entrar com Google</span>
+                    </>
+                  )}
                 </>
               )}
             </button>
@@ -176,6 +192,7 @@ export function LandingPage() {
       {/* Main Editorial Hero */}
       <main className="relative z-10">
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-16 lg:pb-24">
+          <InstallPwaBanner compact className="rounded-2xl mb-6" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             {/* Left Copy & Login Action */}
             <motion.div
@@ -187,19 +204,19 @@ export function LandingPage() {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#D9A773]">
                   <span>Tênis de Mesa · Sinuca · EA FC</span>
-                  <span aria-hidden="true" className="text-[#5A5552]">
+                  <span aria-hidden="true" className="text-[#8E8985]/70">
                     ·
                   </span>
                   <span>Placar em Tempo Real</span>
-                  <span aria-hidden="true" className="text-[#5A5552]">
+                  <span aria-hidden="true" className="text-[#8E8985]/70">
                     ·
                   </span>
                   <span>Celular, PC e TV</span>
                 </div>
 
                 <h1
-                  className="font-editorial font-extrabold text-[#F4EFE6] tracking-tight leading-[1.03]"
-                  style={{ fontSize: 'clamp(2.35rem, 4.6vw, 4.25rem)' }}
+                  className="font-editorial font-extrabold text-[#F4EFE6] tracking-tight leading-[1.05] break-words"
+                  style={{ fontSize: 'clamp(1.62rem, 3.4vw, 3.35rem)' }}
                 >
                   Direção editorial para campeonatos ao vivo.
                 </h1>
@@ -235,7 +252,7 @@ export function LandingPage() {
                   <Link
                     to={`/live/${QA_DEMO_SLUG}`}
                     onClick={() => soundEngine.playClick()}
-                    className="min-h-[52px] px-5 py-3 rounded-xl border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#5A5552] transition whitespace-nowrap"
+                    className="min-h-[52px] px-5 py-3 rounded-xl border border-[#2A282D] bg-[#171619] text-[#F4EFE6] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-[#8E8985]/60 transition whitespace-nowrap"
                   >
                     <Tv className="w-4 h-4 text-[#D9A773] shrink-0" />
                     <span>Ver Torneio de Exemplo</span>
@@ -269,7 +286,7 @@ export function LandingPage() {
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-[#2A282D] bg-[#171619] min-h-[340px] lg:min-h-[480px] flex flex-col justify-end"
+              className="lg:col-span-6 min-w-0 relative rounded-2xl overflow-hidden border border-[#2A282D] bg-[#171619] min-h-[340px] lg:min-h-[480px] flex flex-col justify-end"
             >
               <EditorialImage
                 src={ARENA_ASSETS.heroTable}
@@ -301,7 +318,7 @@ export function LandingPage() {
                   </div>
                   <div className="score-tabular text-2xl sm:text-3xl font-bold text-[#F4EFE6] flex items-center gap-2 shrink-0 px-2">
                     <span className="text-[#FF4D2A]">24</span>
-                    <span className="text-[#5A5552] text-lg">×</span>
+                    <span className="text-[#8E8985]/70 text-lg">×</span>
                     <span>22</span>
                   </div>
                   <div className="min-w-0 text-right">
@@ -352,7 +369,7 @@ export function LandingPage() {
                           if (slugFeedback) setSlugFeedback(null);
                         }}
                         placeholder="Ex: copa-verao-2026"
-                        className="w-full min-h-[48px] pl-10 pr-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] focus:outline-none transition-colors"
+                        className="w-full min-h-[48px] pl-10 pr-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] focus:outline-none transition-colors"
                       />
                     </div>
                     {slugInput.trim() && (

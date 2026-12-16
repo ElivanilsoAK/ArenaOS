@@ -108,7 +108,7 @@ export function LiveTablesRadar({
                   ) : state === 'waiting' ? (
                     <span className="font-bold text-[#D9A773] shrink-0">AGUARDANDO</span>
                   ) : (
-                    <span className="font-semibold text-[#5A5552] shrink-0">LIVRE</span>
+                    <span className="font-semibold text-[#8E8985]/70 shrink-0">LIVRE</span>
                   )}
                 </div>
 
@@ -159,7 +159,7 @@ export function LiveTablesRadar({
                   </div>
                 ) : (
                   <div className="py-5 text-center rounded-xl bg-[#0D0D0F]/60 border border-dashed border-[#2A282D]">
-                    <p className="text-xs text-[#5A5552]">Mesa disponível no momento</p>
+                    <p className="text-xs text-[#8E8985]/70">Mesa disponível no momento</p>
                   </div>
                 )}
 
@@ -171,7 +171,7 @@ export function LiveTablesRadar({
                       soundEngine.playClick();
                       onWatchMatch(match.id);
                     }}
-                    className={`w-full min-h-[38px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                    className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${
                       isFocused
                         ? 'bg-[#D9A773]/15 border border-[#D9A773] text-[#D9A773]'
                         : state === 'live'
@@ -240,7 +240,7 @@ export function LiveTablesRadar({
                               soundEngine.playClick();
                               onSelectPlayer(p);
                             }}
-                            className="flex items-center gap-2 min-w-0 flex-1 text-left hover:underline"
+                            className="min-h-[44px] flex items-center gap-2 min-w-0 flex-1 text-left hover:underline"
                           >
                             <span
                               className={`score-tabular text-[10px] font-bold shrink-0 ${
@@ -258,7 +258,7 @@ export function LiveTablesRadar({
                             type="button"
                             onClick={() => onToggleFollow(p.id, p.name)}
                             aria-label={following ? `Deixar de acompanhar ${p.name}` : `Acompanhar ${p.name}`}
-                            className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                            className={`min-h-[44px] px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
                               following
                                 ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                                 : 'bg-[#171619] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#FF4D2A]'

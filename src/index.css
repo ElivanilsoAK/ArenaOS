@@ -8,14 +8,12 @@
 
   --color-obsidian: #0D0D0F;
   --color-graphite: #171619;
-  --color-graphite-elevated: #1F1D22;
   --color-graphite-border: #2A282D;
   --color-vermilion: #FF4D2A;
   --color-alabaster: #F4EFE6;
   --color-bronze: #D9A773;
   --color-crimson: #E11D48;
   --color-stone: #8E8985;
-  --color-ash: #5A5552;
 }
 
 :root {
@@ -133,7 +131,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #5A5552;
+  background: #8E8985;
 }
 
 /* Safe area helper for mobile bottom nav */

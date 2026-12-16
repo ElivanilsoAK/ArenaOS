@@ -7,8 +7,12 @@ class ArenaSoundEngine {
 
   constructor() {
     if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('arena_os_muted');
-      if (saved === 'true') this.muted = true;
+      try {
+        const saved = window.localStorage.getItem('arena_os_muted');
+        if (saved === 'true') this.muted = true;
+      } catch {
+        // Ignore storage restrictions in private browsing
+      }
     }
   }
 
@@ -33,7 +37,11 @@ class ArenaSoundEngine {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem('arena_os_muted', String(muted));
+      try {
+        window.localStorage.setItem('arena_os_muted', String(muted));
+      } catch {
+        // Ignore storage restrictions in private browsing
+      }
     }
   }
 

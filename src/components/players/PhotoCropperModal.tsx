@@ -387,7 +387,7 @@ export function PhotoCropperModal({
                       type="button"
                       onClick={() => handleZoomChange(zoom - 0.15)}
                       aria-label="Diminuir zoom"
-                      className="min-w-[40px] min-h-[40px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                      className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
                     >
                       <ZoomOut className="w-4 h-4 shrink-0" />
                     </button>
@@ -405,7 +405,7 @@ export function PhotoCropperModal({
                       type="button"
                       onClick={() => handleZoomChange(zoom + 0.15)}
                       aria-label="Aumentar zoom"
-                      className="min-w-[40px] min-h-[40px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                      className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
                     >
                       <ZoomIn className="w-4 h-4 shrink-0" />
                     </button>
@@ -416,7 +416,7 @@ export function PhotoCropperModal({
                         setOffset({ x: 0, y: 0 });
                       }}
                       aria-label="Resetar enquadramento"
-                      className="min-w-[40px] min-h-[40px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                      className="min-w-[44px] min-h-[44px] rounded-lg border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
                     >
                       <RotateCcw className="w-4 h-4 shrink-0" />
                     </button>
@@ -427,7 +427,7 @@ export function PhotoCropperModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[44px] px-4 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#F4EFE6] hover:border-[#5A5552] inline-flex items-center gap-2 whitespace-nowrap"
+                      className="min-h-[44px] px-4 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#F4EFE6] hover:border-[#8E8985]/60 inline-flex items-center gap-2 whitespace-nowrap"
                     >
                       <Camera className="w-4 h-4 text-[#D9A773] shrink-0" />
                       <span>Trocar Imagem</span>

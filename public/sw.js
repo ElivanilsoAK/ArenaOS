@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('/') || Response.error())
+        .catch(async () => (await caches.match('/')) || Response.error())
     );
     return;
   }

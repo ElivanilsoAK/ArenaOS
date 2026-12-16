@@ -254,7 +254,7 @@ export function FollowAlertBanner({
                 onWatchMatch(alert.matchId);
                 onDismiss();
               }}
-              className="min-h-[38px] px-3 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap hover:brightness-110 transition"
+              className="min-h-[44px] px-3 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap hover:brightness-110 transition"
             >
               <Eye className="w-3.5 h-3.5 shrink-0" />
               <span>Ver Mesa</span>
@@ -263,7 +263,7 @@ export function FollowAlertBanner({
               type="button"
               onClick={onDismiss}
               aria-label="Fechar alerta"
-              className="min-w-[36px] min-h-[36px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
             >
               <X className="w-4 h-4 shrink-0" />
             </button>

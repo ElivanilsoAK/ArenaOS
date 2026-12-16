@@ -4,21 +4,21 @@ import type { ConnectionStatus } from '../types/arena';
 
 export function ArenaWordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 select-none">
+    <span className="inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 select-none">
       <svg
         width="24"
         height="24"
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
-        className="shrink-0"
+        className="w-5 h-5 sm:w-6 sm:h-6 shrink-0"
       >
         <rect x="2" y="2" width="20" height="20" rx="5" fill="#171619" stroke="#2A282D" strokeWidth="1.5" />
         <path d="M6.5 16.5L12 6.5L17.5 16.5" stroke="#F4EFE6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="12" cy="14.5" r="2.2" fill="#FF4D2A" />
       </svg>
       {!compact && (
-        <span className="font-editorial text-lg font-extrabold tracking-tight text-[#F4EFE6]">
+        <span className="font-editorial text-[15px] sm:text-lg font-extrabold tracking-tight text-[#F4EFE6]">
           ARENA <span className="text-[#FF4D2A]">OS</span>
         </span>
       )}
@@ -75,7 +75,7 @@ export function SoundToggleButton({
       onClick={onToggle}
       aria-label={muted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros'}
       title={muted ? 'Som desativado' : 'Som ativado'}
-      className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#5A5552] transition-colors shrink-0"
+      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#2A282D] bg-[#171619] text-[#8E8985] hover:text-[#F4EFE6] hover:border-[#8E8985]/60 transition-colors shrink-0"
     >
       {muted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0 text-[#D9A773]" />}
     </button>
@@ -100,7 +100,7 @@ export function EditorialImage({
   if (!src || failed) {
     return (
       <div
-        className={`bg-gradient-to-br from-[#1F1D22] via-[#171619] to-[#0D0D0F] flex flex-col items-center justify-center p-4 text-center ${className}`}
+        className={`bg-gradient-to-br from-[#2A282D] via-[#171619] to-[#0D0D0F] flex flex-col items-center justify-center p-4 text-center ${className}`}
       >
         <div className="w-8 h-8 rounded-lg border border-[#2A282D] bg-[#0D0D0F] flex items-center justify-center mb-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#FF4D2A]" />

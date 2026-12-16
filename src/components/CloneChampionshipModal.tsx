@@ -125,7 +125,7 @@ export function CloneChampionshipModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar modal de clonagem"
-                className="min-w-[40px] min-h-[40px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4 shrink-0" />
               </button>
@@ -162,7 +162,7 @@ export function CloneChampionshipModal({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Ex: Copa Arena — Edição 2027"
-                  className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] focus:outline-none"
+                  className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] focus:outline-none"
                 />
               </div>
 
@@ -175,8 +175,8 @@ export function CloneChampionshipModal({
                 }}
                 className={`w-full p-4 rounded-xl border text-left flex items-start justify-between gap-3 transition-colors ${
                   copyPlayers
-                    ? 'bg-[#1F1D22] border-[#FF4D2A]'
-                    : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#5A5552]'
+                    ? 'bg-[#2A282D]/60 border-[#FF4D2A]'
+                    : 'bg-[#0D0D0F] border-[#2A282D] hover:border-[#8E8985]/60'
                 }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
@@ -192,10 +192,10 @@ export function CloneChampionshipModal({
                 </div>
                 <span
                   className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                    copyPlayers ? 'bg-[#FF4D2A] border-[#FF4D2A]' : 'border-[#5A5552]'
+                    copyPlayers ? 'bg-[#FF4D2A] border-[#FF4D2A]' : 'border-[#8E8985]/60'
                   }`}
                 >
-                  {copyPlayers && <Check className="w-3.5 h-3.5 text-[#0D0D0F]" />}
+                  {copyPlayers && <Check className="w-3.5 h-3.5 text-[#0D0D0F] shrink-0" />}
                 </span>
               </button>
             </div>

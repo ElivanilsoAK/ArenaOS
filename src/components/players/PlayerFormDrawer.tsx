@@ -226,7 +226,7 @@ export function PlayerFormDrawer({
                                 }}
                                 aria-label={`Estilo ${cfg.label}`}
                                 title={cfg.label}
-                                className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-transform shrink-0 ${
+                                className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition-transform shrink-0 ${
                                   selected
                                     ? 'border-[#F4EFE6] scale-105'
                                     : 'border-[#2A282D] opacity-70 hover:opacity-100'
@@ -267,7 +267,7 @@ export function PlayerFormDrawer({
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Ex: Hugo Calderano da Silva"
-                        className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                        className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] transition-colors"
                       />
                     </div>
 
@@ -286,7 +286,7 @@ export function PlayerFormDrawer({
                           value={nickname}
                           onChange={(e) => setNickname(e.target.value)}
                           placeholder="Ex: O Relâmpago"
-                          className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                          className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] transition-colors"
                         />
                       </div>
 
@@ -323,7 +323,7 @@ export function PlayerFormDrawer({
                         value={clubOrTeam}
                         onChange={(e) => setClubOrTeam(e.target.value)}
                         placeholder="Ex: Clube Arena Paulista · Engenharia"
-                        className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#5A5552] focus:border-[#FF4D2A] transition-colors"
+                        className="w-full min-h-[46px] px-4 rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-sm text-[#F4EFE6] placeholder:text-[#8E8985]/60 focus:border-[#FF4D2A] transition-colors"
                       />
                     </div>
                   </div>

@@ -125,30 +125,30 @@ export const MONOGRAM_STYLE_CONFIG: Record<
   }
 > = {
   vermilion: {
-    label: 'Electric Vermilion',
+    label: 'Vermelhão Elétrico',
     accentHex: '#FF4D2A',
-    gradientClass: 'from-[#2A1512] via-[#171619] to-[#0D0D0F]',
+    gradientClass: 'from-[#FF4D2A]/20 via-[#171619] to-[#0D0D0F]',
     borderAccent: 'border-[#FF4D2A]/60',
     textAccent: 'text-[#FF4D2A]',
   },
   bronze: {
-    label: 'Champagne Bronze',
+    label: 'Bronze Champanhe',
     accentHex: '#D9A773',
-    gradientClass: 'from-[#261E16] via-[#171619] to-[#0D0D0F]',
+    gradientClass: 'from-[#D9A773]/20 via-[#171619] to-[#0D0D0F]',
     borderAccent: 'border-[#D9A773]/60',
     textAccent: 'text-[#D9A773]',
   },
   alabaster: {
-    label: 'Warm Alabaster',
+    label: 'Alabastro Quente',
     accentHex: '#F4EFE6',
-    gradientClass: 'from-[#242226] via-[#171619] to-[#0D0D0F]',
+    gradientClass: 'from-[#F4EFE6]/15 via-[#171619] to-[#0D0D0F]',
     borderAccent: 'border-[#F4EFE6]/50',
     textAccent: 'text-[#F4EFE6]',
   },
   crimson: {
-    label: 'Crimson Pulse',
+    label: 'Carmesim',
     accentHex: '#E11D48',
-    gradientClass: 'from-[#281219] via-[#171619] to-[#0D0D0F]',
+    gradientClass: 'from-[#E11D48]/20 via-[#171619] to-[#0D0D0F]',
     borderAccent: 'border-[#E11D48]/60',
     textAccent: 'text-[#E11D48]',
   },

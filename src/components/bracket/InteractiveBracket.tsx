@@ -256,7 +256,7 @@ export function InteractiveBracket({
                 ? 'AVANÇO DIRETO'
                 : `M${String(match.tableNumber).padStart(2, '0')}`}
             </span>
-            <span className="text-[#5A5552]">·</span>
+            <span className="text-[#8E8985]/70">·</span>
             <span className="text-[#8E8985] truncate">
               {match.groupName ? `${match.groupName} · R${match.round}` : `Jogo #${match.matchNumber}`}
             </span>
@@ -316,7 +316,7 @@ export function InteractiveBracket({
                     title="No saque"
                   />
                 ) : (
-                  <span className="score-tabular text-[10px] text-[#5A5552] w-4 shrink-0">
+                  <span className="score-tabular text-[10px] text-[#8E8985]/70 w-4 shrink-0">
                     {row.player ? `#${row.player.seed}` : '—'}
                   </span>
                 )}
@@ -340,7 +340,7 @@ export function InteractiveBracket({
                         ? 'text-[#D9A773]'
                         : row.player
                           ? 'text-[#F4EFE6]'
-                          : 'text-[#5A5552] italic'
+                          : 'text-[#8E8985]/70 italic'
                     }`}
                   >
                     {row.player
@@ -374,8 +374,8 @@ export function InteractiveBracket({
 
         {/* Direct Actions Row */}
         {!match.isBye && !readOnly && (
-          <div className="pt-1 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
+          <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               {!isFinished && (
                 <select
                   aria-label="Selecionar mesa"
@@ -465,7 +465,7 @@ export function InteractiveBracket({
                 <span>Ver Parciais & Súmula</span>
               </button>
             ) : (
-              <span className="text-[11px] text-[#5A5552]">
+              <span className="text-[11px] text-[#8E8985]/70">
                 Previsto para Mesa {String(match.tableNumber).padStart(2, '0')}
               </span>
             )}
@@ -485,13 +485,13 @@ export function InteractiveBracket({
               <GitBranch className="w-3.5 h-3.5 shrink-0" />
               <span>Chaveamento & Mesas em Tempo Real</span>
             </span>
-            <span className="text-[#5A5552]">·</span>
+            <span className="text-[#8E8985]/70">·</span>
             <span className="score-tabular text-[#E11D48] font-semibold">
               {stats.live} ao vivo
             </span>
-            <span className="text-[#5A5552]">·</span>
+            <span className="text-[#8E8985]/70">·</span>
             <span className="score-tabular text-[#8E8985]">{stats.pending} pendentes</span>
-            <span className="text-[#5A5552]">·</span>
+            <span className="text-[#8E8985]/70">·</span>
             <span className="score-tabular text-[#D9A773]">{stats.finished} finalizadas</span>
           </div>
           <p className="text-xs text-[#8E8985]">
@@ -515,7 +515,7 @@ export function InteractiveBracket({
                 className="min-h-[44px] px-3.5 rounded-xl border border-[#2A282D] bg-[#0D0D0F] text-xs font-semibold text-[#8E8985] hover:text-[#F4EFE6] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>Restaurar Chave QA</span>
+                <span>Restaurar Chave de Exemplo</span>
               </button>
             )}
 
@@ -629,7 +629,7 @@ export function InteractiveBracket({
                       soundEngine.playClick();
                       setActiveGroupTab('ALL');
                     }}
-                    className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                       activeGroupTab === 'ALL'
                         ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                         : 'bg-[#171619] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6]'
@@ -645,7 +645,7 @@ export function InteractiveBracket({
                         soundEngine.playClick();
                         setActiveGroupTab(gName);
                       }}
-                      className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
+                      className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                         activeGroupTab === gName
                           ? 'bg-[#D9A773] text-[#0D0D0F]'
                           : 'bg-[#171619] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6]'
@@ -827,7 +827,7 @@ export function InteractiveBracket({
                           soundEngine.playClick();
                           setSelectedMobileRound(col.round);
                         }}
-                        className={`min-h-[42px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                        className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                           active
                             ? 'bg-[#FF4D2A] text-[#0D0D0F]'
                             : 'bg-[#171619] border border-[#2A282D] text-[#8E8985]'
@@ -861,7 +861,7 @@ export function InteractiveBracket({
                     return (
                       <div
                         key={col.round}
-                        className="w-[300px] flex flex-col shrink-0"
+                        className="w-[320px] flex flex-col shrink-0"
                       >
                         <div className="mb-3 px-3 py-2 rounded-xl bg-[#171619] border border-[#2A282D] flex items-center justify-between gap-2">
                           <span className="font-editorial text-xs font-extrabold uppercase tracking-wider text-[#F4EFE6] truncate">
@@ -942,7 +942,7 @@ export function InteractiveBracket({
                   type="button"
                   onClick={() => setSummaryMatch(null)}
                   aria-label="Fechar súmula"
-                  className="min-w-[38px] min-h-[38px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0F] border border-[#2A282D] text-[#8E8985] hover:text-[#F4EFE6] flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4 shrink-0" />
                 </button>
@@ -977,7 +977,7 @@ export function InteractiveBracket({
 
                       <div className="score-tabular text-2xl font-extrabold text-[#F4EFE6] px-2 shrink-0">
                         <span className={aWon ? 'text-[#D9A773]' : ''}>{summaryMatch.setsWonA}</span>
-                        <span className="text-[#5A5552] mx-1.5">×</span>
+                        <span className="text-[#8E8985]/70 mx-1.5">×</span>
                         <span className={bWon ? 'text-[#D9A773]' : ''}>{summaryMatch.setsWonB}</span>
                       </div>
 
@@ -1013,7 +1013,7 @@ export function InteractiveBracket({
                               <span className={s.winner === 'A' ? 'text-[#FF4D2A]' : 'text-[#F4EFE6]'}>
                                 {s.scoreA}
                               </span>
-                              <span className="text-[#5A5552] mx-1">–</span>
+                              <span className="text-[#8E8985]/70 mx-1">–</span>
                               <span className={s.winner === 'B' ? 'text-[#D9A773]' : 'text-[#F4EFE6]'}>
                                 {s.scoreB}
                               </span>

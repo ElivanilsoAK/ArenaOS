@@ -96,7 +96,7 @@ export function AchievementsGallery({
 
               <div className="pt-3 border-t border-[#2A282D] min-w-0">
                 {holders.length === 0 ? (
-                  <p className="text-xs text-[#5A5552]">
+                  <p className="text-xs text-[#8E8985]/70">
                     Ainda não desbloqueada neste campeonato.
                   </p>
                 ) : (
@@ -106,7 +106,7 @@ export function AchievementsGallery({
                         key={holder.id}
                         type="button"
                         onClick={() => onSelectPlayer?.(holder)}
-                        className="max-w-full min-h-[32px] px-2.5 py-1 rounded-lg bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-xs text-[#F4EFE6] transition-colors truncate"
+                        className="max-w-full min-h-[44px] px-3 py-1.5 rounded-lg bg-[#0D0D0F] border border-[#2A282D] hover:border-[#D9A773] text-xs text-[#F4EFE6] transition-colors truncate"
                       >
                         <span className="score-tabular text-[#D9A773] mr-1">
                           #{String(holder.seed).padStart(2, '0')}

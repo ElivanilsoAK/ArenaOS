@@ -55,9 +55,9 @@ export function AchievementBadge({
         onClick={onClick}
         className={`w-full text-left rounded-2xl border border-[#2A282D] bg-[#171619]/75 ${
           compact ? 'p-3' : 'p-4'
-        } flex items-start gap-3 transition-colors hover:border-[#5A5552] min-w-0 overflow-hidden`}
+        } flex items-start gap-3 transition-colors hover:border-[#8E8985]/60 min-w-0 overflow-hidden`}
       >
-        <div className="w-10 h-10 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-center text-[#5A5552] shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-[#0D0D0F] border border-[#2A282D] flex items-center justify-center text-[#8E8985]/70 shrink-0">
           <Lock className="w-4 h-4 shrink-0" />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
@@ -65,11 +65,11 @@ export function AchievementBadge({
             <span className="font-editorial text-sm font-bold text-[#8E8985] truncate">
               {achievement.title}
             </span>
-            <span className="text-[11px] font-medium text-[#5A5552] whitespace-nowrap shrink-0">
+            <span className="text-[11px] font-medium text-[#8E8985]/70 whitespace-nowrap shrink-0">
               {theme.label}
             </span>
           </div>
-          <p className="text-xs text-[#5A5552] line-clamp-2 break-words">
+          <p className="text-xs text-[#8E8985]/70 line-clamp-2 break-words">
             {achievement.criteria}
           </p>
         </div>
