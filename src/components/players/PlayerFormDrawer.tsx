@@ -11,13 +11,20 @@ import {
   type Player,
   type PlayerFormInput,
 } from '../../types/player';
-import { PhotoCropperModal } from './PhotoCropperModal';
+import {
+  recordPlayerUniformColor,
+  type UniformColorId,
+} from '../../lib/athleteStudioService';
+import { PhotoCropperModal, type PhotoConfirmMeta } from './PhotoCropperModal';
 import { PlayerCard } from './PlayerCard';
 
 interface PlayerFormDrawerProps {
   open: boolean;
   editingPlayer: Player | null;
   defaultSeed: number;
+  championshipId?: string;
+  sportId?: string;
+  existingPlayers?: Player[];
   onClose: () => void;
   onSubmit: (input: PlayerFormInput, editingId?: string) => Promise<void>;
 }
@@ -28,6 +35,9 @@ export function PlayerFormDrawer({
   open,
   editingPlayer,
   defaultSeed,
+  championshipId,
+  sportId = 'table-tennis',
+  existingPlayers = [],
   onClose,
   onSubmit,
 }: PlayerFormDrawerProps) {
@@ -37,14 +47,18 @@ export function PlayerFormDrawer({
   const [seed, setSeed] = useState(defaultSeed);
   const [photoDataUrl, setPhotoDataUrl] = useState('');
   const [photoInfoLabel, setPhotoInfoLabel] = useState<string | null>(null);
+  const [assignedUniformColor, setAssignedUniformColor] = useState<UniformColorId | null>(null);
   const [monogramStyle, setMonogramStyle] = useState<MonogramStyle>('vermilion');
   const [cropperOpen, setCropperOpen] = useState(false);
+  const [cropperFocusStudio, setCropperFocusStudio] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setFormError(null);
+    setAssignedUniformColor(null);
+    setCropperFocusStudio(false);
     if (editingPlayer) {
       setName(editingPlayer.name);
       setNickname(editingPlayer.nickname);
@@ -64,16 +78,24 @@ export function PlayerFormDrawer({
     }
   }, [open, editingPlayer, defaultSeed]);
 
-  const handleCropConfirm = (res: ProcessedPortraitResult) => {
+  const handleCropConfirm = (res: ProcessedPortraitResult, meta?: PhotoConfirmMeta) => {
     setPhotoDataUrl(res.dataUrl);
-    setPhotoInfoLabel('Foto pronta para o card');
+    setPhotoInfoLabel(
+      meta?.isStudioPortrait ? 'Retrato esportivo pronto' : 'Foto pronta para o card'
+    );
+    if (meta?.isStudioPortrait && meta.uniformColorId) {
+      setAssignedUniformColor(meta.uniformColorId);
+    }
     setCropperOpen(false);
+    setCropperFocusStudio(false);
   };
 
   const handleRemovePhoto = () => {
     setPhotoDataUrl('');
     setPhotoInfoLabel(null);
+    setAssignedUniformColor(null);
     setCropperOpen(false);
+    setCropperFocusStudio(false);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -84,18 +106,26 @@ export function PlayerFormDrawer({
     }
     setSaving(true);
     setFormError(null);
+    const normalizedSeed = Math.max(1, Math.min(256, Math.round(seed) || defaultSeed));
     try {
       await onSubmit(
         {
           name: name.trim(),
           nickname: nickname.trim(),
           clubOrTeam: clubOrTeam.trim(),
-          seed: Math.max(1, Math.min(256, Math.round(seed) || defaultSeed)),
+          seed: normalizedSeed,
           photoDataUrl,
           monogramStyle,
         },
         editingPlayer?.id
       );
+      if (assignedUniformColor) {
+        recordPlayerUniformColor(
+          championshipId,
+          editingPlayer?.id || `seed-${normalizedSeed}-${name.trim().toLowerCase()}`,
+          assignedUniformColor
+        );
+      }
       onClose();
     } catch (err) {
       setFormError(toFriendlyErrorMessage(err, 'Não foi possível salvar o competidor.'));
@@ -181,10 +211,11 @@ export function PlayerFormDrawer({
                     <div className="sm:col-span-7 space-y-3 min-w-0">
                       <div className="space-y-1">
                         <p className="text-xs font-semibold text-[#F4EFE6]">
-                          Foto do Atleta
+                          Foto & Retrato do Atleta
                         </p>
                         <p className="text-xs text-[#8E8985]">
-                          Ajuste o enquadramento da foto para o card oficial do torneio.
+                          Suba uma foto para recortar ou criar um retrato esportivo com
+                          uniforme exclusivo da modalidade.
                         </p>
                       </div>
 
@@ -193,6 +224,7 @@ export function PlayerFormDrawer({
                           type="button"
                           onClick={() => {
                             soundEngine.playClick();
+                            setCropperFocusStudio(false);
                             setCropperOpen(true);
                           }}
                           className="min-h-[44px] px-4 rounded-xl bg-[#FF4D2A] text-[#0D0D0F] text-xs font-semibold inline-flex items-center gap-2 hover:brightness-110 transition whitespace-nowrap"
@@ -200,6 +232,20 @@ export function PlayerFormDrawer({
                           <Camera className="w-4 h-4 shrink-0" />
                           <span>{photoDataUrl ? 'Ajustar / Trocar Foto' : 'Subir Foto'}</span>
                         </button>
+                        {photoDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEngine.playClick();
+                              setCropperFocusStudio(true);
+                              setCropperOpen(true);
+                            }}
+                            className="min-h-[44px] px-3.5 rounded-xl border border-[#D9A773]/60 bg-[#171619] text-[#D9A773] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D9A773] hover:text-[#0D0D0F] transition whitespace-nowrap"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                            <span>Criar Retrato de Atleta</span>
+                          </button>
+                        )}
                         {photoInfoLabel && (
                           <span className="score-tabular text-[11px] font-semibold text-[#D9A773]">
                             {photoInfoLabel}
@@ -373,7 +419,16 @@ export function PlayerFormDrawer({
       <PhotoCropperModal
         open={cropperOpen}
         initialPhotoUrl={photoDataUrl}
-        onClose={() => setCropperOpen(false)}
+        sportId={sportId}
+        championshipId={championshipId}
+        existingPlayers={existingPlayers}
+        editingPlayerId={editingPlayer?.id}
+        seed={Math.max(1, Math.min(256, Math.round(seed) || defaultSeed))}
+        focusStudioOnOpen={cropperFocusStudio}
+        onClose={() => {
+          setCropperOpen(false);
+          setCropperFocusStudio(false);
+        }}
         onConfirm={handleCropConfirm}
         onRemovePhoto={handleRemovePhoto}
       />

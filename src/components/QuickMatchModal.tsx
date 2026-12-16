@@ -429,6 +429,8 @@ export function QuickMatchModal({
       <PhotoCropperModal
         open={cropperTarget !== null}
         initialPhotoUrl={cropperTarget === 'A' ? photoA : photoB}
+        sportId={sportId}
+        seed={cropperTarget === 'B' ? 2 : 1}
         onClose={() => setCropperTarget(null)}
         onConfirm={(res) => {
           if (cropperTarget === 'A') setPhotoA(res.dataUrl);

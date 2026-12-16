@@ -31,14 +31,13 @@ import {
   QA_STRESS_PLAYERS,
 } from '../data/sportPresets';
 import { soundEngine } from '../lib/soundEngine';
+import { duelMusicEngine } from '../lib/duelMusicEngine';
 import { toFriendlyErrorMessage } from '../lib/friendlyError';
 import type { Championship } from '../types/arena';
 import type { Match } from '../types/match';
 import type { Player } from '../types/player';
-import {
-  ArenaWordmark,
-  SoundToggleButton,
-} from '../components/ArenaPrimitives';
+import { ArenaWordmark } from '../components/ArenaPrimitives';
+import { ArenaAudioMixer } from '../components/live/ArenaAudioMixer';
 import { ConnectionStatusPill } from '../components/ConnectionStatusPill';
 import { InstallPwaBanner } from '../components/InstallPwaBanner';
 import { PlayerCard } from '../components/players/PlayerCard';
@@ -51,6 +50,13 @@ import {
 import { InteractiveBracket } from '../components/bracket/InteractiveBracket';
 import { BroadcastMainStage } from '../components/live/BroadcastMainStage';
 import { VsClashOverlay } from '../components/live/VsClashOverlay';
+import { FinalIntroModal } from '../components/live/FinalIntroModal';
+import {
+  buildFallbackFinalScript,
+  isFinalRoundLabel,
+  loadPreparedFinalScript,
+  type GrandFinalScript,
+} from '../lib/grandFinalIntroService';
 import { LiveTablesRadar } from '../components/live/LiveTablesRadar';
 import { ChampionPodium } from '../components/live/ChampionPodium';
 import {
@@ -81,6 +87,8 @@ export function LiveSpectatorPage() {
   const [activeTab, setActiveTab] = useState<LiveTab>('live');
   const [localFocusMatchId, setLocalFocusMatchId] = useState<string | null>(null);
   const [vsClashOpen, setVsClashOpen] = useState(false);
+  const [finalIntroOpen, setFinalIntroOpen] = useState(false);
+  const [finalScript, setFinalScript] = useState<GrandFinalScript | null>(null);
   const [autoCycle, setAutoCycle] = useState(false);
   const [cycleProgress, setCycleProgress] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -261,7 +269,41 @@ export function LiveSpectatorPage() {
     stageMatch?.status === 'live' && stageAnalysis?.matchPointFor
   );
 
-  // 3. Auto-trigger VS Clash when official featuredMatchId switches to a new LIVE match
+  // Helper: launch Grand Final extended intro (with instant fallback script if not pre-generated)
+  const triggerGrandFinalIntro = useCallback(
+    (targetMatch: Match | null, pA: Player | null, pB: Player | null) => {
+      if (!championship || !targetMatch || !pA || !pB) {
+        setVsClashOpen(true);
+        return;
+      }
+      const cached = loadPreparedFinalScript(championship.id);
+      const resolved = cached || buildFallbackFinalScript(championship, pA, pB);
+      setFinalScript(resolved);
+      setVsClashOpen(false);
+      setFinalIntroOpen(true);
+    },
+    [championship]
+  );
+
+  // Sync cross-tab "Preparar Abertura da Grande Final" signal on same device (TV + Gestão)
+  useEffect(() => {
+    if (!championship) return;
+    return subscribeDemoSync((msg) => {
+      if (msg.type === 'GRAND_FINAL_INTRO_READY') {
+        const target = matches.find((m) => m.id === msg.matchId) || stageMatch;
+        if (!target) return;
+        const pA = target.playerAId ? playerMap.get(target.playerAId) || null : null;
+        const pB = target.playerBId ? playerMap.get(target.playerBId) || null : null;
+        if (pA && pB) {
+          setLocalFocusMatchId(null);
+          setActiveTab('live');
+          triggerGrandFinalIntro(target, pA, pB);
+        }
+      }
+    });
+  }, [championship, matches, stageMatch, playerMap, triggerGrandFinalIntro]);
+
+  // 3. Auto-trigger VS Clash (or Grand Final Intro) when official featuredMatchId switches to a new LIVE match
   const prevFeaturedIdRef = useRef<string | null>(null);
   useEffect(() => {
     const currentId = officialFeaturedMatch?.id ?? null;
@@ -279,12 +321,18 @@ export function LiveSpectatorPage() {
       officialFeaturedMatch.playerBId
     ) {
       prevFeaturedIdRef.current = currentId;
-      setVsClashOpen(true);
-      soundEngine.playMatchPointPulse();
+      if (isFinalRoundLabel(officialFeaturedMatch.roundLabel)) {
+        const pA = playerMap.get(officialFeaturedMatch.playerAId) || null;
+        const pB = playerMap.get(officialFeaturedMatch.playerBId) || null;
+        triggerGrandFinalIntro(officialFeaturedMatch, pA, pB);
+      } else {
+        setVsClashOpen(true);
+        soundEngine.playMatchPointPulse();
+      }
     } else {
       prevFeaturedIdRef.current = currentId;
     }
-  }, [officialFeaturedMatch, localFocusMatchId]);
+  }, [officialFeaturedMatch, localFocusMatchId, playerMap, triggerGrandFinalIntro]);
 
   // 4. Spectator Real-Time Audio Controller (reacts to score, serve, critical & finish deltas)
   const prevStageSnapshotRef = useRef<{
@@ -321,7 +369,7 @@ export function LiveSpectatorPage() {
     if (!prev || prev.id !== currentSnap.id) return;
 
     if (prev.status !== 'finished' && currentSnap.status === 'finished') {
-      soundEngine.playVictoryChord();
+      // Victory fanfare is triggered seamlessly by duelMusicEngine as the duel track stops
     } else if (currentSnap.critical && currentSnap.critical !== prev.critical) {
       soundEngine.playMatchPointPulse();
     } else if (currentSnap.setsTotal > prev.setsTotal) {
@@ -333,6 +381,47 @@ export function LiveSpectatorPage() {
         soundEngine.playPointPing();
       }
     }
+  }, [stageMatch, stageAnalysis]);
+
+  // 5. Adaptive Duel Music Lifecycle + Automatic First-Interaction AudioContext Unlock
+  useEffect(() => {
+    duelMusicEngine.attachBroadcastPage();
+
+    const handleFirstInteraction = () => {
+      duelMusicEngine.unlockAndResume();
+    };
+
+    window.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
+    window.addEventListener('keydown', handleFirstInteraction, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+      duelMusicEngine.detachBroadcastPage();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!stageMatch || !stageAnalysis) {
+      duelMusicEngine.updateMatchState({
+        matchId: null,
+        status: 'idle',
+        streakCount: 0,
+        isCriticalPoint: false,
+      });
+      return;
+    }
+
+    const isCriticalPoint = Boolean(
+      stageAnalysis.matchPointFor || stageAnalysis.setPointFor || stageAnalysis.isDeuce
+    );
+
+    duelMusicEngine.updateMatchState({
+      matchId: stageMatch.id,
+      status: stageMatch.status,
+      streakCount: stageMatch.momentumStreak.count,
+      isCriticalPoint,
+    });
   }, [stageMatch, stageAnalysis]);
 
   const activeSport = useMemo(
@@ -348,8 +437,8 @@ export function LiveSpectatorPage() {
     onNotifyToast: pushToast,
   });
 
-  // 7. TV / Projector Auto-Cycle 15s with Smart Pause during Match Point or VS Clash
-  const autoCyclePaused = isMatchPointActive || vsClashOpen;
+  // 7. TV / Projector Auto-Cycle 15s with Smart Pause during Match Point, VS Clash, or Grand Final Intro
+  const autoCyclePaused = isMatchPointActive || vsClashOpen || finalIntroOpen;
 
   useEffect(() => {
     if (!autoCycle) {
@@ -584,8 +673,8 @@ export function LiveSpectatorPage() {
               <ConnectionStatusPill variant="spectator" className="rounded-xl" />
             </div>
 
-            {/* Spectator Audio Controller */}
-            <SoundToggleButton muted={muted} onToggle={toggleMute} />
+            {/* Arena Audio Mixer (Duel Music + Point SFX) */}
+            <ArenaAudioMixer sfxMuted={muted} onToggleSfx={toggleMute} />
           </div>
         </div>
       </header>
@@ -705,7 +794,13 @@ export function LiveSpectatorPage() {
                   playerB={stagePlayerB}
                   isLocalOverride={Boolean(localFocusMatchId)}
                   onResetToOfficial={() => setLocalFocusMatchId(null)}
-                  onReplayVs={() => setVsClashOpen(true)}
+                  onReplayVs={() => {
+                    if (stageMatch && isFinalRoundLabel(stageMatch.roundLabel) && stagePlayerA && stagePlayerB) {
+                      triggerGrandFinalIntro(stageMatch, stagePlayerA, stagePlayerB);
+                    } else {
+                      setVsClashOpen(true);
+                    }
+                  }}
                   onSelectPlayer={(pl) => setSelectedPlayer(pl)}
                 />
 
@@ -983,12 +1078,30 @@ export function LiveSpectatorPage() {
         </div>
       </nav>
 
+      {/* Special Grand Final Extended Intro Overlay (z-[50]) with Epic Track & VS Clash Fallback */}
+      <FinalIntroModal
+        open={finalIntroOpen}
+        championship={championship}
+        match={stageMatch}
+        playerA={stagePlayerA}
+        playerB={stagePlayerB}
+        script={finalScript}
+        activateEpicTrack
+        onDismiss={() => setFinalIntroOpen(false)}
+        onFallbackVsClash={() => {
+          setFinalIntroOpen(false);
+          setVsClashOpen(true);
+        }}
+      />
+
       {/* Full-Screen Cinematic VS Clash Overlay (z-[45]) */}
       <VsClashOverlay
         open={vsClashOpen}
         match={stageMatch}
         playerA={stagePlayerA}
         playerB={stagePlayerB}
+        sportId={championship?.sportId}
+        championshipId={championship?.id}
         onDismiss={() => setVsClashOpen(false)}
       />
 

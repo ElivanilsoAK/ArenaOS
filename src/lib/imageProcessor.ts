@@ -79,7 +79,7 @@ export function processCroppedPortrait(
   const mime = useWebp ? 'image/webp' : 'image/jpeg';
   const format: 'WebP' | 'JPEG' = useWebp ? 'WebP' : 'JPEG';
 
-  const qualitySteps = [0.8, 0.74, 0.68, 0.62, 0.56, 0.5, 0.44, 0.38];
+  const qualitySteps = [0.8, 0.74, 0.68, 0.62, 0.56, 0.5, 0.44, 0.38, 0.32, 0.26, 0.2];
   let bestUrl = canvas.toDataURL(mime, 0.8);
   let bestQuality = 0.8;
   let bestBytes = estimateDataUrlBytes(bestUrl);
@@ -95,6 +95,28 @@ export function processCroppedPortrait(
     }
   }
 
+  // Final safety pass with JPEG if WebP was somehow still above the cap
+  if ((bestBytes > MAX_TARGET_BYTES || bestUrl.length > MAX_DATA_URL_LENGTH) && useWebp) {
+    for (const q of [0.5, 0.4, 0.32, 0.24]) {
+      const candidate = canvas.toDataURL('image/jpeg', q);
+      const bytes = estimateDataUrlBytes(candidate);
+      if (bytes < bestBytes) {
+        bestUrl = candidate;
+        bestQuality = q;
+        bestBytes = bytes;
+      }
+      if (bytes <= MAX_TARGET_BYTES && candidate.length <= MAX_DATA_URL_LENGTH) {
+        return {
+          dataUrl: bestUrl,
+          byteSize: bestBytes,
+          sizeKb: Math.max(1, Math.round(bestBytes / 1024)),
+          format: 'JPEG',
+          quality: bestQuality,
+        };
+      }
+    }
+  }
+
   return {
     dataUrl: bestUrl,
     byteSize: bestBytes,
@@ -102,6 +124,34 @@ export function processCroppedPortrait(
     format,
     quality: bestQuality,
   };
+}
+
+/**
+ * Loads any image data URL and runs it through the official 400x400px (< 35 KB)
+ * athlete card portrait pipeline before storing in state or Firestore.
+ */
+export function processDataUrlPortrait(dataUrl: string): Promise<ProcessedPortraitResult> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const result = processCroppedPortrait(img, {
+          offsetX: 0,
+          offsetY: 0,
+          zoom: 1,
+          viewportSize: TARGET_IMAGE_SIZE,
+        });
+        resolve(result);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      reject(new Error('Não foi possível preparar a imagem do retrato.'));
+    };
+    img.src = dataUrl;
+  });
 }
 
 export function getPlayerInitials(name: string): string {

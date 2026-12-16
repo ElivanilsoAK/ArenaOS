@@ -16,6 +16,7 @@ export type DemoSyncMessage =
       rulesConfig: RulesConfig;
       senderId: string;
     }
+  | { type: 'GRAND_FINAL_INTRO_READY'; matchId: string; senderId: string }
   | { type: 'REQUEST_SYNC'; senderId: string };
 
 const TAB_SENDER_ID = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -50,6 +51,7 @@ export function postDemoSync(
         presetId: string;
         rulesConfig: RulesConfig;
       }
+    | { type: 'GRAND_FINAL_INTRO_READY'; matchId: string }
     | { type: 'REQUEST_SYNC' }
 ): void {
   const ch = getChannel();

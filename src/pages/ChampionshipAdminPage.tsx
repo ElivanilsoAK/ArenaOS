@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -68,6 +68,13 @@ import {
   AchievementUnlockOverlay,
   type AchievementUnlockEvent,
 } from '../components/achievements/AchievementUnlockOverlay';
+import {
+  findGrandFinalMatch,
+  prepareGrandFinalIntro,
+  type GrandFinalScript,
+} from '../lib/grandFinalIntroService';
+import { FinalIntroModal } from '../components/live/FinalIntroModal';
+import { VsClashOverlay } from '../components/live/VsClashOverlay';
 
 type AdminTab = 'overview' | 'players' | 'bracket' | 'umpire';
 
@@ -113,6 +120,12 @@ export function ChampionshipAdminPage() {
   const [savingDetails, setSavingDetails] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState('');
   const [deletingChamp, setDeletingChamp] = useState(false);
+
+  // Grand Final Cinematic Intro state
+  const [preparingFinalIntro, setPreparingFinalIntro] = useState(false);
+  const [finalIntroOpen, setFinalIntroOpen] = useState(false);
+  const [finalScript, setFinalScript] = useState<GrandFinalScript | null>(null);
+  const [finalVsFallbackOpen, setFinalVsFallbackOpen] = useState(false);
 
   useEffect(() => {
     document.title = championship
@@ -344,6 +357,61 @@ export function ChampionshipAdminPage() {
     },
     [championship, pushToast]
   );
+
+  const grandFinalMatch = useMemo(() => findGrandFinalMatch(matches), [matches]);
+  const finalPlayerA = useMemo(
+    () =>
+      grandFinalMatch?.playerAId
+        ? players.find((p) => p.id === grandFinalMatch.playerAId) || null
+        : null,
+    [grandFinalMatch, players]
+  );
+  const finalPlayerB = useMemo(
+    () =>
+      grandFinalMatch?.playerBId
+        ? players.find((p) => p.id === grandFinalMatch.playerBId) || null
+        : null,
+    [grandFinalMatch, players]
+  );
+
+  const handlePrepareGrandFinalIntro = useCallback(async () => {
+    if (!championship || !grandFinalMatch || !finalPlayerA || !finalPlayerB) return;
+    if (preparingFinalIntro) return;
+    setPreparingFinalIntro(true);
+    soundEngine.playClick();
+    try {
+      const { script } = await prepareGrandFinalIntro({
+        championship,
+        playerA: finalPlayerA,
+        playerB: finalPlayerB,
+      });
+      setFinalScript(script);
+      setFinalIntroOpen(true);
+
+      if (championship.featuredMatchId !== grandFinalMatch.id) {
+        void handleFeatureMatch(grandFinalMatch.id);
+      }
+      postDemoSync({
+        type: 'GRAND_FINAL_INTRO_READY',
+        matchId: grandFinalMatch.id,
+      });
+      pushToast(
+        'Abertura da Grande Final pronta',
+        `${finalPlayerA.name} × ${finalPlayerB.name} · Vinheta liberada para o Telão.`,
+        'bronze'
+      );
+    } finally {
+      setPreparingFinalIntro(false);
+    }
+  }, [
+    championship,
+    grandFinalMatch,
+    finalPlayerA,
+    finalPlayerB,
+    preparingFinalIntro,
+    handleFeatureMatch,
+    pushToast,
+  ]);
 
   const handleStatusChange = async (next: ChampionshipStatus) => {
     if (!championship) return;
@@ -982,6 +1050,49 @@ export function ChampionshipAdminPage() {
                 />
               )}
 
+              {/* Optional Grand Final Intro Preparation Bar (Chaves & Mesário tabs) */}
+              {(activeTab === 'bracket' || activeTab === 'umpire') && grandFinalMatch && (
+                <div className="rounded-2xl bg-[#171619] border border-[#D9A773]/45 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#0D0D0F] border border-[#D9A773]/40 flex items-center justify-center shrink-0">
+                      <Crown className="w-5 h-5 text-[#D9A773]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D9A773]">
+                        Grande Final · {grandFinalMatch.roundLabel}
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-[#F4EFE6] truncate">
+                        {finalPlayerA && finalPlayerB
+                          ? `${finalPlayerA.name} × ${finalPlayerB.name}`
+                          : 'Aguardando definição dos 2 finalistas'}
+                      </p>
+                      <p className="text-[11px] text-[#8E8985]">
+                        Dispara vinheta oficial com campanha dos finalistas, contagem regressiva e
+                        trilha épica no Telão.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={preparingFinalIntro || !finalPlayerA || !finalPlayerB}
+                    onClick={handlePrepareGrandFinalIntro}
+                    className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#D9A773] text-[#0D0D0F] text-xs font-extrabold inline-flex items-center justify-center gap-2 text-center hover:brightness-110 disabled:opacity-45 transition shrink-0 sm:whitespace-nowrap"
+                  >
+                    {preparingFinalIntro ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>
+                      {preparingFinalIntro
+                        ? 'Preparando Abertura...'
+                        : 'Preparar Abertura da Grande Final'}
+                    </span>
+                  </button>
+                </div>
+              )}
+
               {/* TAB 3: INTERACTIVE BRACKET, STANDINGS & ANIMATED DRAW */}
               {activeTab === 'bracket' && (
                 <InteractiveBracket
@@ -1112,6 +1223,31 @@ export function ChampionshipAdminPage() {
           matches={matches}
         />
       )}
+
+      {/* Special Grand Final Intro Sequence + Instant VS Clash Fallback */}
+      <FinalIntroModal
+        open={finalIntroOpen}
+        championship={championship}
+        match={grandFinalMatch}
+        playerA={finalPlayerA}
+        playerB={finalPlayerB}
+        script={finalScript}
+        onDismiss={() => setFinalIntroOpen(false)}
+        onFallbackVsClash={() => {
+          setFinalIntroOpen(false);
+          setFinalVsFallbackOpen(true);
+        }}
+      />
+
+      <VsClashOverlay
+        open={finalVsFallbackOpen}
+        match={grandFinalMatch}
+        playerA={finalPlayerA}
+        playerB={finalPlayerB}
+        sportId={championship?.sportId}
+        championshipId={championship?.id}
+        onDismiss={() => setFinalVsFallbackOpen(false)}
+      />
     </div>
   );
 }

@@ -602,6 +602,9 @@ export function CompetitorsManager({
         open={drawerOpen}
         editingPlayer={editingPlayer}
         defaultSeed={nextAvailableSeed}
+        championshipId={championshipId}
+        sportId={sportId}
+        existingPlayers={players}
         onClose={() => {
           setDrawerOpen(false);
           setEditingPlayer(null);
